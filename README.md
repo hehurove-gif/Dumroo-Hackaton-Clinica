@@ -4,7 +4,7 @@ Dumroo hackathon. TypeScript (Node) + DuckDB.
 
 ## Run
 
-Requires Node 20 or newer.
+Requires Node 22.12 or newer.
 
     npm install
     npm run pipeline -- --data <folder> --out <folder> [--vault <folder>]

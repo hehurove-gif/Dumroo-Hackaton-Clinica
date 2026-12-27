@@ -28,6 +28,18 @@ function pseudonym(key: string, prefix: string, expression: string): string {
     ${lit(`${prefix}_`)} || substr(sha256(${outer} || sha256(${inner} || ${expression})), 1, 16) END`;
 }
 
+/**
+ * One offset per patient, -365..-1 or 1..365 days, derived from the secret key. The same offset moves
+ * every date of that patient, so order and intervals survive. Without it, exact dates plus the age
+ * at each event would give away the birth date.
+ */
+async function buildDateShifts(db: Db, key: string): Promise<void> {
+  const hash = `sha256(${lit(`${key.slice(32)}|`)} || sha256(${lit(`${key.slice(0, 32)}|shift|`)} || patient_id))`;
+  await db.run(`CREATE TABLE date_shift AS
+    SELECT patient_id, (CASE WHEN n >= 365 THEN n - 364 ELSE n - 365 END)::INTEGER AS days
+    FROM (SELECT patient_id, ('0x' || substr(${hash}, 1, 8))::BIGINT % 730 AS n FROM clean_patients)`);
+}
+
 /** Completed years on the event date; 90 and above are grouped. */
 const AGE = "least(date_sub('year', p.birth_date, EVENT), 90)";
 
@@ -41,6 +53,7 @@ export async function buildPrivate(db: Db, key: string): Promise<void> {
 
   await removeIdentifyingText(db);
 
+  await buildDateShifts(db, key);
   await db.run("CREATE SCHEMA private");
   await db.run(`CREATE TABLE private.patients AS SELECT
       ${id("P", "patient_id")} AS patient_id,
@@ -56,11 +69,13 @@ export async function buildPrivate(db: Db, key: string): Promise<void> {
       ${id("E", "e.encounter_id")} AS encounter_id,
       e.code, ${columns},
       ${AGE.replace("EVENT", `e.${date}`)} AS age_at_event
-    FROM clean_${table} e JOIN clean_patients p USING (patient_id)`);
+    FROM clean_${table} e JOIN clean_patients p USING (patient_id)
+    JOIN date_shift s USING (patient_id)`);
 
-  await event("conditions", "start_date", "e.start_date, e.stop_date");
-  await event("medications", "start_date", "e.start_date, e.stop_date");
-  await event("observations", "obs_date", "e.obs_date, e.value_num, e.value_text, e.unit");
+  const period = "e.start_date + s.days AS start_date, e.stop_date + s.days AS stop_date";
+  await event("conditions", "start_date", period);
+  await event("medications", "start_date", period);
+  await event("observations", "obs_date", "e.obs_date + s.days AS obs_date, e.value_num, e.value_text, e.unit");
   await db.run("CREATE TABLE private.drug_ingredients AS SELECT * FROM drug_ingredients");
   // Terminology names for the dashboard, only for codes shared by at least 10 patients.
   await db.run(`CREATE TABLE private.diagnosis_labels AS

@@ -71,8 +71,11 @@ and the repository; the same key gives the same pseudonyms.
 
 Limits:
 
-- Event dates stay in the database (the question needs their order). The API never returns them.
-  With full dates this is not HIPAA Safe Harbor.
+- All dates of a patient are shifted by the same secret offset (1 to 365 days, either direction). Order and
+  intervals are kept, so the research answer does not change. Ages are computed before shifting.
+  Shifted dates are still dates, so this is not HIPAA Safe Harbor.
+- A shift does not hide events tied to a known calendar date (an outbreak, the last day of the export),
+  which can narrow a patient's offset.
 - Several allowed queries can be subtracted to isolate fewer than 10 people: "lab at any date" minus
   "lab after the drug" leaves a small group. The threshold alone does not stop this. Possible defenses:
   a closed list of filters and cut points, refusing small differences with earlier queries, audit and

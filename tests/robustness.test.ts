@@ -73,12 +73,13 @@ describe("boundaries", () => {
   it("handles dates: future, before birth, as written with time zone", async () => {
     const dir = folder({ patients: [person("p1"), person("p2", "2030-01-01")],
       conditions: ["2027-01-01,,p1,e,1,x", "1969-12-31,,p1,e,2,x", "1970-01-01T23:30:00-06:00,,p1,e,3,x",
-        "2020-13-01,,p1,e,4,x", "01/02/2020,,p1,e,5,x", ",,p1,e,6,x"] });
+        "2020-13-01,,p1,e,4,x", "01/02/2020,,p1,e,5,x", ",,p1,e,6,x", "1970-01-02,,p1,e,7,x"] });
     const { outDir, database } = await run(dir);
     for (const line of ["patients,2,,R03", "conditions,1,,R03", "conditions,2,,R03",
       "conditions,4,,R02", "conditions,5,,R02", "conditions,6,,R07"]) expect(log(outDir)).toContain(line);
-    expect(await select(database, "SELECT code, start_date::VARCHAR AS d FROM conditions"))
-      .toEqual([{ code: "3", d: "1970-01-01" }]);
+    // Dates are shifted, so the written day is checked against the next day of the same patient.
+    expect(await select(database, `SELECT date_diff('day', a.start_date, b.start_date)::INT AS d
+      FROM conditions a, conditions b WHERE a.code = '3' AND b.code = '7'`)).toEqual([{ d: 1 }]);
   });
 
   it("counts completed years, also for 29 February, and groups 90+", async () => {

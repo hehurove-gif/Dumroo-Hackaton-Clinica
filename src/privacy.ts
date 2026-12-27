@@ -62,6 +62,10 @@ export async function buildPrivate(db: Db, key: string): Promise<void> {
   await event("medications", "start_date", "e.start_date, e.stop_date");
   await event("observations", "obs_date", "e.obs_date, e.value_num, e.value_text, e.unit");
   await db.run("CREATE TABLE private.drug_ingredients AS SELECT * FROM drug_ingredients");
+  // Terminology names for the dashboard, only for codes shared by at least 10 patients.
+  await db.run(`CREATE TABLE private.diagnosis_labels AS
+    SELECT code, min(description) AS label FROM clean_conditions
+    GROUP BY code HAVING count(DISTINCT patient_id) >= 10`);
 }
 
 /** R26: a short text answer that contains the patient's own identity is not copied. */
@@ -80,7 +84,7 @@ export async function exportPrivate(db: Db, outDir: string): Promise<void> {
   const path = join(outDir, "clean.duckdb");
   try {
     await db.run(`ATTACH ${lit(path)} AS published`);
-    for (const table of ["patients", "conditions", "medications", "observations", "drug_ingredients"]) {
+    for (const table of ["patients", "conditions", "medications", "observations", "drug_ingredients", "diagnosis_labels"]) {
       await db.run(`CREATE TABLE published.${table} AS SELECT * FROM private.${table}`);
     }
     await db.run("DETACH published");

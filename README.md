@@ -34,6 +34,16 @@ Read-only, no free SQL, counts of distinct patients only. Counts below 10 (zero 
     npm run query -- drug --db out/clean.duckdb --drug metformin
     npm run query -- cohort --db out/clean.duckdb --diagnosis 44054006 --drug metformin --min-age 18 --lab 4548-4 --op gt --value 5.7
 
+## Dashboard
+
+    npm run dashboard                 # live queries, http://localhost:8787
+    npm run snapshot                  # precomputed counts for publishing
+    npx wrangler deploy               # publishes web/public to Cloudflare Workers
+
+Run the pipeline with `--out out` first, or pass `--out <folder>`. The published page is static: it has
+no database and no query form. Publishing several counts lets a reader compare them, so the snapshot
+holds only the research question, the largest groups and row totals.
+
 ## Output
 
 - `clean.duckdb`: pseudonymized tables, age at each event instead of birth date. No names, addresses,

@@ -60,6 +60,24 @@ function patients(q: Query): string {
   }
 }
 
+export interface Group { label: string; count: number }
+
+/** Largest groups by distinct patients. Groups below the minimum are never selected. */
+export async function topGroups(databasePath: string, by: "diagnosis" | "drug", limit = 10): Promise<Group[]> {
+  const source = by === "diagnosis"
+    ? "SELECT l.label, c.patient_id FROM conditions c JOIN diagnosis_labels l USING (code)"
+    : "SELECT d.ingredient AS label, m.patient_id FROM medications m JOIN drug_ingredients d USING (code)";
+  const db = await Db.open(databasePath, { access_mode: "READ_ONLY" });
+  try {
+    const found = await db.all<{ label: string; n: string }>(`SELECT label, count(DISTINCT patient_id) AS n
+      FROM (${source}) WHERE label IS NOT NULL GROUP BY label
+      HAVING count(DISTINCT patient_id) >= ${MIN_COUNT} ORDER BY n DESC, label LIMIT ${limit}`);
+    return found.map((g) => ({ label: g.label, count: Number(g.n) }));
+  } finally {
+    db.close();
+  }
+}
+
 /** Read-only. Returns a count of distinct patients, never rows; counts below 10 are refused. */
 export async function runQuery(databasePath: string, query: Query): Promise<Answer> {
   const sql = `SELECT count(DISTINCT patient_id) AS n FROM (${patients(query)})`;

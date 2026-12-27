@@ -7,4 +7,7 @@ data/
 out/
 output/
 vault/
+# Precomputed counts for publishing: generated, never committed
+web/public/snapshot.json
+.wrangler/
 .env*

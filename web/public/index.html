@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinical Data Dashboard</title>
+<style>
+  :root { --bg:#f4f6f5; --card:#fff; --ink:#17211f; --muted:#5b6b67; --line:#d9e1de; --accent:#0f6e62; --warn:#9a4b00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111816; --card:#18221f; --ink:#e6eeeb; --muted:#9bada8; --line:#2b3a36; --accent:#4cc2b0; --warn:#f0a356; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+  header, .wide { grid-column:1 / -1; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } }
+  h1 { font-size:22px; margin:0; } h2 { font-size:15px; margin:0 0 12px; }
+  .muted { color:var(--muted); margin:4px 0 0; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; min-width:0; }
+  .big { font-size:56px; font-weight:700; color:var(--accent); line-height:1.1; font-variant-numeric:tabular-nums; }
+  .refused { color:var(--warn); font-size:20px; font-weight:600; }
+  .bar { display:grid; grid-template-columns:minmax(0,1fr) 56px; gap:8px; margin-bottom:8px; }
+  .bar span { overflow-wrap:anywhere; } .bar b { text-align:right; font-variant-numeric:tabular-nums; }
+  .track { grid-column:1 / -1; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
+  .track i { display:block; height:100%; background:var(--accent); }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  input, select, button { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
+  input { width:150px; }
+  button { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Clinical Data Dashboard</h1>
+    <p class="muted" id="mode">Loading</p>
+  </header>
+  <section class="wide">
+    <h2>Research question</h2>
+    <div id="answer"></div>
+    <p class="muted" id="question"></p>
+  </section>
+  <section class="wide" id="explorer" hidden>
+    <h2>Count patients</h2>
+    <form id="form">
+      <label>Query<select name="type">
+        <option value="cohort">Cohort</option><option value="diagnosis">By diagnosis</option>
+        <option value="lab">By lab result</option><option value="drug">By drug</option>
+      </select></label>
+      <label data-for="diagnosis">SNOMED code<input name="code" value="44054006"></label>
+      <label data-for="cohort">Diagnosis (SNOMED)<input name="diagnosis" value="44054006"></label>
+      <label data-for="cohort drug">Drug ingredient<input name="drug" value="metformin"></label>
+      <label data-for="cohort">Minimum age at first use<input name="min-age" type="number" value="18"></label>
+      <label data-for="cohort">Later lab (LOINC)<input name="lab" value="4548-4"></label>
+      <label data-for="lab">LOINC code<input name="code" value="4548-4" disabled></label>
+      <label data-for="cohort lab">Operator<select name="op">
+        <option value="gt">&gt;</option><option value="gte">&gt;=</option><option value="lt">&lt;</option><option value="lte">&lt;=</option>
+      </select></label>
+      <label data-for="cohort lab">Value<input name="value" type="number" step="any" value="5.7"></label>
+      <button>Count</button>
+    </form>
+    <div id="result" role="status" style="margin-top:12px"></div>
+  </section>
+  <section><h2>Most common diagnoses (patients)</h2><div id="diagnoses"></div></section>
+  <section><h2>Most common drugs (patients)</h2><div id="drugs"></div></section>
+  <section class="wide"><h2>Rows per file</h2><div class="scroll" id="files"></div></section>
+  <section class="wide"><h2>Data quality rules applied to events (rows)</h2><div class="scroll" id="rules"></div></section>
+  <p class="muted wide">Counts below 10 are never shown. Data: Coherent Data Set, MITRE, CC BY 4.0.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const num = (n) => Number(n).toLocaleString("en-US");
+
+function show(target, answer) {
+  target.replaceChildren(answer.status === "ok" ? el("div", num(answer.count), "big")
+    : el("div", answer.error ?? "Refused: fewer than 10 patients", "refused"));
+}
+function bars(target, groups) {
+  const max = Math.max(1, ...groups.map((g) => g.count));
+  target.replaceChildren(...groups.map((g) => {
+    const row = el("div", undefined, "bar"), track = el("div", undefined, "track"), fill = el("i");
+    fill.style.width = (100 * g.count / max) + "%";
+    track.append(fill);
+    row.append(el("span", g.label), el("b", num(g.count)), track);
+    return row;
+  }));
+}
+function table(target, head, rows) {
+  const t = el("table"), tr = (cells, tag) => { const r = el("tr"); r.append(...cells.map((c) => el(tag, String(c)))); return r; };
+  t.append(tr(head, "th"), ...rows.map((r) => tr(r, "td")));
+  target.replaceChildren(t);
+}
+
+const form = $("form");
+function fields() {
+  for (const label of form.querySelectorAll("[data-for]")) {
+    label.hidden = !label.dataset.for.split(" ").includes(form.querySelector("[name=type]").value);
+    label.querySelector("input, select").disabled = label.hidden;
+  }
+}
+form.addEventListener("input", () => $("result").replaceChildren());
+form.addEventListener("change", (e) => { if (e.target.name === "type") fields(); });
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const response = await fetch("/api/query?" + new URLSearchParams(new FormData(form)));
+    show($("result"), await response.json());
+  } catch {
+    show($("result"), { error: "The local server is not responding" });
+  }
+});
+
+(async () => {
+  try {
+    const response = await fetch("snapshot.json", { cache: "no-store" });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    $("mode").textContent = data.live ? "Live queries against the local database" : "Published snapshot of precomputed counts";
+    const r = data.research, op = { gt: ">", gte: ">=", lt: "<", lte: "<=" }[r.operator];
+    show($("answer"), r.answer);
+    $("question").textContent = `Patients with diagnosis ${r.diagnosis}, first ${r.drug} at age ${r.minAge} or older, and a later lab ${r.lab} ${op} ${r.value}.`;
+    $("explorer").hidden = !data.live;
+    fields();
+    bars($("diagnoses"), data.diagnoses);
+    bars($("drugs"), data.drugs);
+    table($("files"), ["File", "Read", "Clean", "Rejected", "Removed"],
+      data.reconciliation.map((f) => [f.file, num(f.read), num(f.clean), num(f.rejected), num(f.removed)]));
+    table($("rules"), ["Rule", "Rows"], data.rules.map((x) => [`${x.id} ${x.what}`, num(x.rows)]));
+  } catch (error) {
+    $("mode").textContent = error.message || "No data yet. Run the pipeline, then npm run snapshot.";
+  }
+})();
+</script>
+</body>
+</html>

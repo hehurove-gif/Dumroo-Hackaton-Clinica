@@ -1,6 +1,6 @@
 # Test plan
 
-Last full run: 2026-12-27, Linux, Node 22.
+Last full run: 2026-12-27, Linux, Node 22.24 and 22.12.
 
 ## How to run
 
@@ -31,8 +31,14 @@ Last full run: 2026-12-27, Linux, Node 22.
 | Same attack after the shift: 7-day window that holds the true birth date | 6 of 3,538, no better than chance |
 | Full run, about 1.9 million rows | under a minute |
 
-Run on an earlier version and not repeated since: 16 queries against a separate script, dashboard at
-1200, 390 and 320 px, and `wrangler deploy --dry-run`.
+| 126 queries on 6 random patient subsets (300 to 1,800), with repeated rows and unknown patients, against pandas | 0 differences |
+| Dashboard in Chrome at 1200, 390 and 320 px, light and dark, four query types | no errors or overflow |
+| Published static page: shows the answer, hides the query form | pass |
+| `wrangler deploy --dry-run` | pass |
+| Hostile folders: empty, semicolon, Latin-1, unclosed quote, 3 MB line, SQL text in data, missing file | stop with a message, or log the rows |
+
+A file that cannot be parsed at all (unclosed quote, line over 2 MB) stops the whole run.
+Rows that are not valid UTF-8 are rejected as R00.
 
 ## Defects found by these tests and fixed
 
@@ -50,7 +56,7 @@ Run on an earlier version and not repeated since: 16 queries against a separate 
 ## Not tested
 
 - Windows and macOS.
-- The deployed Cloudflare page.
+- The deployed Cloudflare page (only a dry run).
 - Screen readers.
 - Very large bad files (only the real dataset size).
 

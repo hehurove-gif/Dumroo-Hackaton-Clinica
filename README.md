@@ -84,6 +84,7 @@ Limits:
 ## Assumptions and limits
 
 - Dates are the calendar date as written; no time zone conversion.
+- Someone born on 29 February completes a year on 28 February in other years.
 - 10834-0 values labelled `g/L` but below 10 are treated as mislabelled `g/dL`.
 - 33914-3 `mL/min` is unified to `mL/min/{1.73_m2}`.
 - For a lab without a configured rule, mixed units keep the most frequent one; the rest are rejected.

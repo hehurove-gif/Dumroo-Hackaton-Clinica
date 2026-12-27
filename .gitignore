@@ -1,0 +1,10 @@
+node_modules/
+# Never commit data, outputs, keys or mappings
+*.csv
+*.duckdb
+*.duckdb.wal
+data/
+out/
+output/
+vault/
+.env*

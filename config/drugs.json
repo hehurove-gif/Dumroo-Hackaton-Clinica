@@ -1,0 +1,6 @@
+{
+  "ingredientsByRxNorm": {
+    "860975": ["metformin"]
+  },
+  "saltWords": ["hydrochloride", "hcl", "sodium", "potassium", "calcium", "sulfate", "succinate", "tartrate", "maleate", "besylate", "mesylate", "citrate", "acetate", "phosphate", "fumarate", "propionate"]
+}

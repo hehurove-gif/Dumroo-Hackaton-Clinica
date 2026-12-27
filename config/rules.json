@@ -1,0 +1,18 @@
+{
+  "files": {
+    "patients": ["Id", "BIRTHDATE", "DEATHDATE", "SSN", "DRIVERS", "PASSPORT", "PREFIX", "FIRST", "LAST", "SUFFIX", "MAIDEN", "BIRTHPLACE", "ADDRESS", "CITY", "COUNTY", "ZIP", "LAT", "LON"],
+    "conditions": ["START", "STOP", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION"],
+    "medications": ["START", "STOP", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION"],
+    "observations": ["DATE", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION", "VALUE", "UNITS", "TYPE"]
+  },
+  "maxTextValueLength": 100,
+  "unitAliases": [{ "from": "[iU]/L", "to": "U/L" }],
+  "labs": {
+    "4548-4": { "unit": "%", "convert": { "mmol/mol": { "factor": 0.09148, "offset": 2.152 } }, "min": 0, "max": 20, "flagBelow": 4 },
+    "10834-0": { "unit": "g/dL", "mislabeled": { "unit": "g/L", "scaleFrom": 10, "divideBy": 10 } },
+    "33914-3": { "unit": "mL/min/{1.73_m2}", "relabel": ["mL/min"] },
+    "1742-6": { "unit": "U/L" },
+    "1920-8": { "unit": "U/L" },
+    "6768-6": { "unit": "U/L" }
+  }
+}

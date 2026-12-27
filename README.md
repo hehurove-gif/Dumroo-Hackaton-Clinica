@@ -77,10 +77,8 @@ Limits:
   Shifted dates are still dates, so this is not HIPAA Safe Harbor.
 - A shift does not hide events tied to a known calendar date (an outbreak, the last day of the export),
   which can narrow a patient's offset.
-- Several allowed queries can be subtracted to isolate fewer than 10 people: "lab at any date" minus
-  "lab after the drug" leaves a small group. The threshold alone does not stop this. Possible defenses:
-  a closed list of filters and cut points, refusing small differences with earlier queries, audit and
-  quotas, and noise. None is implemented.
+- Several allowed queries can be subtracted to isolate fewer than 10 people. The threshold alone does not
+  stop this. How we would handle it is in [docs/one-page.md](docs/one-page.md); it is not implemented.
 - `PAYER` is not copied.
 
 ## Assumptions and limits
@@ -92,6 +90,11 @@ Limits:
 - `config/drugs.json` maps the 161 RxNorm codes of the dataset. Unknown codes use a description-based fallback (with a short list of
   metformin brand names) and are listed in the report.
 - A CSV record with the wrong number of columns is rejected (R00).
+
+## Documents
+
+- [Design, limits and AI log](docs/one-page.md)
+- [Test plan](docs/test-plan.md)
 
 ## Data
 

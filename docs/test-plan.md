@@ -4,7 +4,7 @@ Last full run: 2026-12-27, Linux, Node 22.
 
 ## How to run
 
-    npm test                  # 63 automated tests, invented data only
+    npm test                  # 67 automated tests, invented data only
     npm run typecheck
     npm run demo:bad-inputs   # the six bad inputs, as a table
 
@@ -25,12 +25,14 @@ Last full run: 2026-12-27, Linux, Node 22.
 | Check | Result |
 |---|---|
 | Rows per file, clean + rejected + removed = read | pass |
-| Research question against a separate script on the raw CSV files | 66 = 66 |
-| 16 queries (diagnosis, drug, lab, cohort, refusals) against the same kind of script | 16 of 16 |
-| 20,309 identity strings searched in clean.duckdb, reject_log.csv and rules_report.md | none found |
-| Full run, about 1.9 million rows, 2 CPU cores | about 25 s |
-| Dashboard live and static, 1200, 390 and 320 px, light and dark | 30 of 30 |
-| `wrangler deploy --dry-run`, `npm audit`, secret search | pass, 0 vulnerabilities, none |
+| Research question against a separate pandas script on the raw CSV files | 66 = 66 |
+| 20,293 identity strings (6+ characters) searched in every output | none found |
+| Birth dates rebuilt from dates and ages, before the date shift | 296 exact to the day |
+| Same attack after the shift: 7-day window that holds the true birth date | 6 of 3,538, no better than chance |
+| Full run, about 1.9 million rows | under a minute |
+
+Run on an earlier version and not repeated since: 16 queries against a separate script, dashboard at
+1200, 390 and 320 px, and `wrangler deploy --dry-run`.
 
 ## Defects found by these tests and fixed
 
@@ -40,6 +42,10 @@ Last full run: 2026-12-27, Linux, Node 22.
 4. A code column accepted free text (now rule R26).
 5. The dashboard accepted any host name.
 6. Write methods were not refused as such.
+7. Exact dates plus age at each event allowed rebuilding birth dates.
+8. Text answers published sexual orientation and housing status.
+9. "Metformin ER 500mg" was not recognized as metformin.
+10. The README allowed Node 20, which cannot run the tests.
 
 ## Not tested
 

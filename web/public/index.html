@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clinical Data Dashboard</title>
+<link rel="icon" href="data:,">
 <style>
   :root { --bg:#f4f6f5; --card:#fff; --ink:#17211f; --muted:#5b6b67; --line:#d9e1de; --accent:#0f6e62; --warn:#9a4b00; }
   @media (prefers-color-scheme: dark) { :root { --bg:#111816; --card:#18221f; --ink:#e6eeeb; --muted:#9bada8; --line:#2b3a36; --accent:#4cc2b0; --warn:#f0a356; } }
@@ -78,7 +79,7 @@
     <ol>
       <li><b>Ingest.</b> Four CSV files are loaded as text. Each row ends as clean, rejected or removed, and the totals must match.</li>
       <li><b>Normalize.</b> One date format, generic drug ingredients and one unit per lab. Every change is counted by rule.</li>
-      <li><b>Protect.</b> Identifiers become stable pseudonyms. Birth dates become the age at each event.</li>
+      <li><b>Protect.</b> Identifiers become stable pseudonyms, birth dates become the age at each event, each patient's dates are shifted and text answers are not published.</li>
       <li><b>Query.</b> Only counts of distinct patients, with no free SQL. Counts below 10 are refused.</li>
     </ol>
   </section>

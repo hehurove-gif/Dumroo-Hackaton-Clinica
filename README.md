@@ -48,7 +48,7 @@ holds only the research question, the largest groups and row totals.
 ## Output
 
 - `clean.duckdb`: pseudonymized tables, age at each event instead of birth date. No names, addresses,
-  identifiers, demographics or descriptions.
+  identifiers, demographic columns, event descriptions or text answers (R25).
 - `reject_log.csv`: file, record number (1 = first data row), column, rule, action, scope. No data values.
 - `rules_report.md`: reconciliation and rows affected per rule, including zeros.
 

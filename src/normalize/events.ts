@@ -13,7 +13,7 @@ export async function normalizeEvents(db: Db, file: "conditions" | "medications"
     SELECT e.*, p.death_date, CASE
         WHEN e.copy_num > 1 THEN 'R09'
         WHEN e.patient_id IS NULL OR e.code_value IS NULL OR ${text("e.START")} IS NULL THEN 'R07'
-        WHEN NOT ${validCode("e.code_value")} THEN 'R27'
+        WHEN NOT ${validCode("e.code_value")} THEN 'R26'
         WHEN e.start_date IS NULL THEN 'R02'
         WHEN e.start_date > DATE '${today}' THEN 'R03'
         WHEN p.patient_id IS NULL THEN 'R08'
@@ -22,7 +22,7 @@ export async function normalizeEvents(db: Db, file: "conditions" | "medications"
     FROM e LEFT JOIN clean_patients p USING (patient_id)`);
 
   await logRows(db, file, stg, "drop_rule = 'R09'", "R09", "removed");
-  for (const rule of ["R07", "R27", "R02", "R03", "R08"]) {
+  for (const rule of ["R07", "R26", "R02", "R03", "R08"]) {
     await logRows(db, file, stg, `drop_rule = '${rule}'`, rule, "rejected");
   }
 

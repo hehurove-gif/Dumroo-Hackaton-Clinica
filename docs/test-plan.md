@@ -17,7 +17,7 @@ Last full run: 2026-12-27, Linux, Node 22.
 | Rules and boundaries | Dates (future, before birth, time zone, impossible), 29 February and 90+ ages, non-finite numbers, invalid codes, units | pipeline, robustness |
 | Bad inputs T1-T6 | The six cases in `tests/bad_inputs/` | bad-inputs |
 | Query API | Same day, threshold, age 18, diagnosis filter, 9 refused and 10 answered, zero refused, invalid parameters | query, robustness |
-| Privacy | No identity or original id in any output, stable pseudonyms, vault location and damaged key, identity hidden in free text | query, robustness |
+| Privacy | No identity or original id in any output, stable pseudonyms, vault location and damaged key, text answers never published | query, robustness |
 | Dashboard | Groups under 10 hidden, GET only, local host names only, no file access, no echo of input | dashboard, security |
 
 ## Checks with the real dataset (run by hand)
@@ -37,7 +37,7 @@ Last full run: 2026-12-27, Linux, Node 22.
 1. A diagnosis description used by one patient could reach the dashboard.
 2. A patient name in a drug description could become an "ingredient".
 3. Text answers quoting the patient id were copied.
-4. A code column accepted free text (now rule R27).
+4. A code column accepted free text (now rule R26).
 5. The dashboard accepted any host name.
 6. Write methods were not refused as such.
 

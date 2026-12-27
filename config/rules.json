@@ -5,7 +5,6 @@
     "medications": ["START", "STOP", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION"],
     "observations": ["DATE", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION", "VALUE", "UNITS", "TYPE"]
   },
-  "maxTextValueLength": 100,
   "unitAliases": [{ "from": "[iU]/L", "to": "U/L" }],
   "labs": {
     "4548-4": { "unit": "%", "convert": { "mmol/mol": { "factor": 0.09148, "offset": 2.152 } }, "min": 0, "max": 20, "flagBelow": 4 },

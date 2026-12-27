@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { type Db, PipelineError, lit } from "./db.ts";
-import { logRows } from "./log.ts";
 
 /** Reuses the key in the vault, or creates one. The same key gives the same pseudonyms. */
 export function loadKey(vaultDir: string, outDir: string): string {
@@ -44,14 +43,13 @@ async function buildDateShifts(db: Db, key: string): Promise<void> {
 const AGE = "least(date_sub('year', p.birth_date, EVENT), 90)";
 
 /**
- * Builds the private tables. Only these are exported: no birth or death dates,
- * no descriptions, no demographics.
+ * Builds the private tables. Only these are exported: no birth or death dates, no event
+ * descriptions, no demographic columns and no text answers. diagnosis_labels holds terminology
+ * names for codes shared by at least 10 patients.
  */
 export async function buildPrivate(db: Db, key: string): Promise<void> {
   const id = (prefix: string, expression: string) => pseudonym(key, prefix, expression);
   const joined = (...columns: string[]) => `nullif(concat_ws('|', ${columns.join(", ")}), '')`;
-
-  await removeIdentifyingText(db);
 
   await buildDateShifts(db, key);
   await db.run("CREATE SCHEMA private");
@@ -75,25 +73,13 @@ export async function buildPrivate(db: Db, key: string): Promise<void> {
   const period = "e.start_date + s.days AS start_date, e.stop_date + s.days AS stop_date";
   await event("conditions", "start_date", period);
   await event("medications", "start_date", period);
-  await event("observations", "obs_date", "e.obs_date + s.days AS obs_date, e.value_num, e.value_text, e.unit");
+  await event("observations", "obs_date", "e.obs_date + s.days AS obs_date, e.value_num, e.unit");
   await db.run("CREATE TABLE private.drug_ingredients AS SELECT * FROM drug_ingredients");
   // Terminology names for the dashboard, only for codes shared by at least 10 patients.
   await db.run(`CREATE TABLE private.diagnosis_labels AS
     SELECT code, description AS label FROM clean_conditions WHERE description IS NOT NULL
     GROUP BY code, description HAVING count(DISTINCT patient_id) >= 10
     QUALIFY row_number() OVER (PARTITION BY code ORDER BY count(DISTINCT patient_id) DESC, description) = 1`);
-}
-
-/** R26: a short text answer that contains the patient's own identity is not copied. */
-async function removeIdentifyingText(db: Db): Promise<void> {
-  const has = (column: string, minLength: number) =>
-    `(length(p.${column}) >= ${minLength} AND contains(lower(o.value_text), lower(p.${column})))`;
-  await db.run(`CREATE TABLE r26 AS SELECT o.row_num FROM clean_observations o
-    JOIN clean_patients p USING (patient_id)
-    WHERE o.value_text IS NOT NULL AND (${has("first_value", 4)} OR ${has("last_value", 4)}
-      OR ${has("patient_id", 6)} OR ${has("ssn_value", 6)} OR ${has("address_value", 8)})`);
-  await logRows(db, "observations", "r26", "true", "R26", "removed", "VALUE", "value");
-  await db.run("UPDATE clean_observations SET value_text = NULL WHERE row_num IN (SELECT row_num FROM r26)");
 }
 
 export async function exportPrivate(db: Db, outDir: string): Promise<void> {

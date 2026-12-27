@@ -96,7 +96,7 @@ describe("boundaries", () => {
       observations: [obs("NaN"), obs("inf"), obs("-1"), obs("21"), obs("20"), obs("5", "John Smith")] });
     const { outDir, rows } = await run(dir);
     for (const line of ["observations,1,,R17", "observations,2,,R17", "observations,3,,R18",
-      "observations,4,,R18", "observations,6,,R27"]) expect(log(outDir)).toContain(line);
+      "observations,4,,R18", "observations,6,,R26"]) expect(log(outDir)).toContain(line);
     expect(counts(rows).observations).toEqual([6, 1]);
   });
 
@@ -130,12 +130,14 @@ describe("identity hidden in other columns", () => {
     expect(readFileSync(join(outDir, "rules_report.md"), "utf8").toLowerCase()).not.toContain("zyxlast");
   });
 
-  it("drops text answers that quote the patient", async () => {
+  it("publishes no text answers", async () => {
     const answer = (text: string) => `2020-01-01,0000-1111,e,1-1,x,${text},,text`;
-    const { database } = await run(folder({ patients: [who], observations: [
-      answer("lives at 12 zyxstreet"), answer("ssn 999-12-3456"), answer("id 0000-1111"), answer("ZYXFIRST"), answer("Never smoker")] }));
-    expect(await select(database, "SELECT value_text FROM observations WHERE value_text IS NOT NULL"))
-      .toEqual([{ value_text: "Never smoker" }]);
+    const { database, outDir } = await run(folder({ patients: [who],
+      observations: [answer("lives at 12 zyxstreet"), answer("Homeless")] }));
+    expect(await select(database, "SELECT column_name FROM (DESCRIBE observations) WHERE column_name = 'value_text'"))
+      .toEqual([]);
+    expect(readFileSync(database, "latin1")).not.toContain("Homeless");
+    expect(readFileSync(join(outDir, "rules_report.md"), "utf8")).toContain("| R25 |");
   });
 });
 

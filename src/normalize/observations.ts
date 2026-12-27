@@ -1,4 +1,4 @@
-import { LABS, MAX_TEXT_VALUE_LENGTH, UNIT_ALIASES } from "../config.ts";
+import { LABS, UNIT_ALIASES } from "../config.ts";
 import { type Db, lit } from "../db.ts";
 import { countRows, logRows } from "../log.ts";
 import { calendarDate, hasTime, text, validCode } from "./common.ts";
@@ -26,7 +26,7 @@ async function stage(db: Db, today: string): Promise<void> {
     SELECT n.*, p.death_date, CASE
         WHEN n.copy_num > 1 THEN 'R09'
         WHEN n.patient_id IS NULL OR n.code_value IS NULL OR ${text('n."DATE"')} IS NULL THEN 'R07'
-        WHEN NOT ${validCode("n.code_value")} THEN 'R27'
+        WHEN NOT ${validCode("n.code_value")} THEN 'R26'
         WHEN n.obs_date IS NULL THEN 'R02'
         WHEN n.obs_date > DATE '${today}' THEN 'R03'
         WHEN p.patient_id IS NULL THEN 'R08'
@@ -36,7 +36,7 @@ async function stage(db: Db, today: string): Promise<void> {
     FROM n LEFT JOIN clean_patients p USING (patient_id)`);
 
   await logRows(db, "observations", STG, "drop_rule = 'R09'", "R09", "removed");
-  for (const rule of ["R07", "R27", "R02", "R03", "R08", "R17"]) {
+  for (const rule of ["R07", "R26", "R02", "R03", "R08", "R17"]) {
     await logRows(db, "observations", STG, `drop_rule = '${rule}'`, rule, "rejected");
   }
 }
@@ -92,9 +92,7 @@ async function applyUnitRules(db: Db): Promise<void> {
 
 async function finish(db: Db): Promise<void> {
   const kept = "drop_rule IS NULL";
-  const longText = `${kept} AND NOT is_numeric AND length(raw_value) > ${MAX_TEXT_VALUE_LENGTH}`;
   await logRows(db, "observations", STG, `${kept} AND obs_date > death_date`, "R04", "flagged");
-  await logRows(db, "observations", STG, longText, "R25", "removed", "VALUE", "value");
 
   await db.run(`CREATE TABLE r10_observations AS SELECT row_num FROM ${STG} WHERE ${kept}
     QUALIFY count(*) OVER (PARTITION BY patient_id, code_value, "DATE") > 1`);
@@ -102,13 +100,13 @@ async function finish(db: Db): Promise<void> {
 
   await countRows(db, "observations", STG, `${kept} AND ${hasTime('"DATE"')}`, "R01");
   await countRows(db, "observations", STG, `${kept} AND NOT is_numeric AND unit IS NULL`, "R20");
+  await countRows(db, "observations", STG, `${kept} AND NOT is_numeric AND raw_value IS NOT NULL`, "R25");
   await countRows(db, "observations", STG, `${kept} AND ${text("ENCOUNTER")} IS NULL`, "R21");
 
   await db.run(`CREATE TABLE clean_observations AS
     SELECT row_num, patient_id, ${text("ENCOUNTER")} AS encounter_id, code_value AS code,
       ${text("DESCRIPTION")} AS description, obs_date,
       CASE WHEN is_numeric THEN num END AS value_num,
-      CASE WHEN NOT is_numeric AND length(raw_value) <= ${MAX_TEXT_VALUE_LENGTH} THEN raw_value END AS value_text,
       unit, value_type
     FROM ${STG} WHERE ${kept}`);
 }

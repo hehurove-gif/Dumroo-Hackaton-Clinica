@@ -73,7 +73,6 @@ describe("pipeline", () => {
     ["impossible HbA1c", "observations,4,,R18,rejected,row"],
     ["mislabelled unit", "observations,5,UNITS,R12,flagged,value"],
     ["real g/L", "observations,6,VALUE,R13,fixed,value"],
-    ["long text", "observations,7,VALUE,R25,removed,value"],
   ])("logs %s", (_name, line) => expect(log).toContain(line));
 
   it("writes no identity and no raw value to the outputs", () => {

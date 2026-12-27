@@ -17,6 +17,5 @@ export interface LabRule {
 export const REQUIRED_COLUMNS = rules.files as Record<FileName, string[]>;
 export const LABS = rules.labs as unknown as Record<string, LabRule>;
 export const UNIT_ALIASES = rules.unitAliases;
-export const MAX_TEXT_VALUE_LENGTH = rules.maxTextValueLength;
 export const DRUG_TABLE = drugs.ingredientsByRxNorm as Record<string, string[]>;
 export const SALT_WORDS = drugs.saltWords;

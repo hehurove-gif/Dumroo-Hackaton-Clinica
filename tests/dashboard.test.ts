@@ -54,6 +54,8 @@ it("serves the page and its stylesheet", async () => {
 it("includes a copy button for the setup commands", async () => {
   const page = await (await fetch(base + "/")).text();
   expect(page).toContain('id="copy-commands"');
+  expect(page).toContain('class="copy-icon"');
+  expect(page).toContain('aria-label="Copiar comandos"');
   expect(page).toContain('id="commands"');
   expect(page).toContain("navigator.clipboard");
 });

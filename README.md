@@ -46,7 +46,7 @@ Lab units and thresholds are in `config/rules.json`; the drug lookup is in `conf
 - 10834-0 values labelled `g/L` but below 10 are treated as mislabelled `g/dL`.
 - 33914-3 `mL/min` is unified to `mL/min/{1.73_m2}`.
 - For a lab without a configured rule, mixed units keep the most frequent one; the rest are rejected.
-- The drug table holds only metformin so far. Other codes use a description-based fallback and are listed in the report.
+- `config/drugs.json` maps the 161 RxNorm codes of the dataset. Unknown codes use a description-based fallback and are listed in the report.
 - A CSV record with the wrong number of columns is rejected (R00).
 
 ## Data

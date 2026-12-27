@@ -96,6 +96,9 @@ describe("pipeline", () => {
 describe("generic drug names", () => {
   it.each([
     ["24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet", ["metformin"]],
+    ["Sodium Chloride 9 MG/ML Injectable Solution", ["sodium chloride"]],
+    ["Calcium Carbonate 1250 MG Chewable Tablet", ["calcium carbonate"]],
+    ["Acetaminophen/Hydrocodone", ["acetaminophen", "hydrocodone"]],
     ["Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet", ["amoxicillin", "clavulanate"]],
     ["NDA020503 200 ACTUAT Albuterol 0.09 MG/ACTUAT Metered Dose Inhaler [ProAir]", ["albuterol"]],
   ])("%s", (description, expected) => expect(ingredientsFromDescription(description)).toEqual(expected));

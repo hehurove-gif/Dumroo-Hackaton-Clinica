@@ -4,3 +4,4 @@
 |---|---|---|
 | Inspecting the CSV files and planning | | |
 | Writing ingestion and normalization | The new column `code` collided with the source `CODE` (DuckDB identifiers ignore case) | Renamed to `code_value`; caught by the tests |
+| Generic drug names | The description-based fallback kept brand names and cut "sodium chloride" to "chloride" | Added a reviewed table for the 161 codes and fixed the fallback |

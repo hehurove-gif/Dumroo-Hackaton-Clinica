@@ -6,14 +6,15 @@ const AMOUNT = /\s*\b\d+(\.\d+)?\s*(mg|mcg|ug|g|ml|unt|units?|meq|mmol|%|actuat|
 
 /** Fallback for codes missing from the table: strip brand, dose and form from the description. */
 export function ingredientsFromDescription(description: string): string[] {
-  const salts = new RegExp(`\\b(${SALT_WORDS.join("|")})\\b`, "g");
+  // Only after the first word, so "sodium chloride" or "calcium carbonate" stay whole.
+  const salts = new RegExp(`(?<=\\w\\s+)(?<!^(sodium|potassium|calcium)\\s+)\\b(${SALT_WORDS.join("|")})\\b`, "g");
   const cleaned = description
     .replace(/\[[^\]]*\]/g, " ")              // brand in brackets
     .replace(/\bNDA\d+\b/gi, " ")             // NDA prefix
     .replace(/^\s*\d+(\.\d+)?\s*(hr|actuat|ml)\b/i, " "); // "24 HR", "200 ACTUAT"
   // Packs look like {21 (Drug A ...) / 7 (Drug B ...) } Pack
   const inPack = [...cleaned.matchAll(/\(([^()]*)\)/g)].map((m) => m[1]!);
-  const parts = (cleaned.includes("{") && inPack.length ? inPack.join(" / ") : cleaned).split(" / ");
+  const parts = (cleaned.includes("{") && inPack.length ? inPack.join(" / ") : cleaned).split(/\d/.test(cleaned) ? " / " : "/");
 
   const names = parts.map((part) => part
     .replace(AMOUNT, "")

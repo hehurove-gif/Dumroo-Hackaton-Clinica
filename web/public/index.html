@@ -18,6 +18,9 @@
   #files, #diagnoses, #drugs, #rules { overflow-x:auto; }
   @media (max-width:480px) { th, td { padding:4px 6px; font-size:0.85rem; } }
   @media (max-width:480px) { #files th, #files td { padding:4px; font-size:0.75rem; } }
+  .code-block { position:relative; }
+  .copy-button { position:absolute; top:0.65rem; right:0.65rem; padding:0.35rem 0.65rem; margin:0; font-size:0.85rem; }
+  .code-block pre { padding-right:5.5rem; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -102,11 +105,14 @@
   <section>
     <h2>Run it</h2>
     <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
-    <pre><code>git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-commands" aria-label="Copiar comandos">Copiar</button>
+      <pre><code id="commands">git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
 cd Dumroo-Hackaton-Clinica
 npm install
 npm run pipeline -- --data path/to/csv --out out
 npm run dashboard</code></pre>
+    </div>
     <p>Then open http://localhost:8787 to run your own counts.</p>
   </section>
 </main>
@@ -119,6 +125,37 @@ npm run dashboard</code></pre>
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = (n) => Number(n).toLocaleString("en-US");
+
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.append(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  if (!copied) throw new Error("Copy failed");
+}
+
+$("copy-commands").addEventListener("click", async () => {
+  const button = $("copy-commands");
+  try {
+    await copyText($("commands").textContent);
+    button.textContent = "Copiado";
+    button.setAttribute("aria-label", "Comandos copiados");
+  } catch {
+    button.textContent = "Error";
+  }
+  setTimeout(() => {
+    button.textContent = "Copiar";
+    button.setAttribute("aria-label", "Copiar comandos");
+  }, 2000);
+});
 
 function show(target, answer) {
   target.replaceChildren(answer.status === "ok" ? el("p", num(answer.count), "count")

@@ -50,3 +50,10 @@ it("serves the page and its stylesheet", async () => {
     expect(response.headers.get("content-type")).toContain(type);
   }
 });
+
+it("includes a copy button for the setup commands", async () => {
+  const page = await (await fetch(base + "/")).text();
+  expect(page).toContain('id="copy-commands"');
+  expect(page).toContain('id="commands"');
+  expect(page).toContain("navigator.clipboard");
+});

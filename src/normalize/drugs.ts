@@ -1,7 +1,9 @@
-import { DRUG_TABLE, SALT_WORDS } from "../config.ts";
+import { BRAND_ALIASES, DRUG_TABLE, SALT_WORDS } from "../config.ts";
 import { type Db, lit } from "../db.ts";
 
 const FORM = /\b(oral|tablet|capsule|solution|suspension|injection|injectable|inhaler|patch|cream|ointment|spray|system|pack|extended|delayed|release|chewable|metered|dose|prefilled|syringe|transdermal|topical|intrauterine|implant|vaginal|ring|gel|powder|drug)\b.*$/i;
+/** Release and salt abbreviations that survive once the dose is gone: "Metformin ER 500mg". */
+const ABBREVIATION = /\b(er|xr|xl|sr|dr|ir|hcl)\b/g;
 const AMOUNT = /\s*\b\d+(\.\d+)?\s*(mg|mcg|ug|g|ml|unt|units?|meq|mmol|%|actuat|hr)?(\/\w+)?\b.*$/i;
 
 /** Fallback for codes missing from the table: strip brand, dose and form from the description. */
@@ -21,10 +23,12 @@ export function ingredientsFromDescription(description: string): string[] {
     .replace(FORM, "")
     .toLowerCase()
     .replace(salts, "")
+    .replace(ABBREVIATION, "")
     .replace(/[{}(),]/g, " ")
     .replace(/\s+/g, " ")
     .trim());
-  return [...new Set(names.filter((n) => /[a-z]{3}/.test(n)))];
+  const generic = names.flatMap((n) => (Object.hasOwn(BRAND_ALIASES, n) ? BRAND_ALIASES[n]! : [n]));
+  return [...new Set(generic.filter((n) => /[a-z]{3}/.test(n)))];
 }
 
 /** A description is free text, so a derived name is dropped if it contains any patient's identity. */

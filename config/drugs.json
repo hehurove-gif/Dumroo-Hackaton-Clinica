@@ -162,5 +162,12 @@
     "2119714": ["hyaluronidase", "trastuzumab"],
     "2123111": ["albuterol"]
   },
+  "brandAliases": {
+    "glucophage": ["metformin"],
+    "glumetza": ["metformin"],
+    "fortamet": ["metformin"],
+    "riomet": ["metformin"],
+    "janumet": ["sitagliptin", "metformin"]
+  },
   "saltWords": ["hydrochloride", "hcl", "sodium", "potassium", "calcium", "sulfate", "succinate", "tartrate", "maleate", "besylate", "mesylate", "citrate", "acetate", "phosphate", "fumarate", "propionate", "bitartrate", "hydrobromide", "bromide", "monohydrate", "hydrocholoride"]
 }

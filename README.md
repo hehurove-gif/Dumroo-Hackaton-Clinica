@@ -88,7 +88,8 @@ Limits:
 - 10834-0 values labelled `g/L` but below 10 are treated as mislabelled `g/dL`.
 - 33914-3 `mL/min` is unified to `mL/min/{1.73_m2}`.
 - For a lab without a configured rule, mixed units keep the most frequent one; the rest are rejected.
-- `config/drugs.json` maps the 161 RxNorm codes of the dataset. Unknown codes use a description-based fallback and are listed in the report.
+- `config/drugs.json` maps the 161 RxNorm codes of the dataset. Unknown codes use a description-based fallback (with a short list of
+  metformin brand names) and are listed in the report.
 - A CSV record with the wrong number of columns is rejected (R00).
 
 ## Data

@@ -7,7 +7,9 @@ Dumroo hackathon. TypeScript (Node) + DuckDB.
 Requires Node 20 or newer.
 
     npm install
-    npm run pipeline -- --data <folder> --out <folder>
+    npm run pipeline -- --data <folder> --out <folder> [--vault <folder>]
+
+It builds the private database and prints the answer to the research question (`config/research.json`).
 
 `<folder>` must contain `patients.csv`, `conditions.csv`, `medications.csv` and `observations.csv`.
 
@@ -20,11 +22,22 @@ Requires Node 20 or newer.
 |---|---|
 | Ingestion and row reconciliation | done |
 | Normalization rules and rules report | done |
-| Privacy layer (pseudonyms, `clean.duckdb`) | not yet |
-| Query API and research question | not yet |
+| Privacy layer (pseudonyms, `clean.duckdb`) | done |
+| Query API and research question | done |
+
+## Query API
+
+Read-only, no free SQL, counts of distinct patients only. Counts below 10 (zero included) are refused.
+
+    npm run query -- diagnosis --db out/clean.duckdb --code 44054006
+    npm run query -- lab --db out/clean.duckdb --code 4548-4 --op gt --value 5.7
+    npm run query -- drug --db out/clean.duckdb --drug metformin
+    npm run query -- cohort --db out/clean.duckdb --diagnosis 44054006 --drug metformin --min-age 18 --lab 4548-4 --op gt --value 5.7
 
 ## Output
 
+- `clean.duckdb`: pseudonymized tables, age at each event instead of birth date. No names, addresses,
+  identifiers, demographics or descriptions.
 - `reject_log.csv`: file, record number (1 = first data row), column, rule, action, scope. No data values.
 - `rules_report.md`: reconciliation and rows affected per rule, including zeros.
 
@@ -39,6 +52,21 @@ folder, deleted when the run ends, also on failure.
     CSV -> raw (all text) -> staging (validate) -> clean (normalize) -> [private -> Query API]
 
 Lab units and thresholds are in `config/rules.json`; the drug lookup is in `config/drugs.json`.
+
+## Privacy
+
+Pseudonyms are a keyed SHA-256 of the original value. The key lives in `vault/`, outside the output
+and the repository; the same key gives the same pseudonyms.
+
+Limits:
+
+- Event dates stay in the database (the question needs their order). The API never returns them.
+  With full dates this is not HIPAA Safe Harbor.
+- Several allowed queries can be subtracted to isolate fewer than 10 people: "lab at any date" minus
+  "lab after the drug" leaves a small group. The threshold alone does not stop this. Possible defenses:
+  a closed list of filters and cut points, refusing small differences with earlier queries, audit and
+  quotas, and noise. None is implemented.
+- `PAYER` is not copied.
 
 ## Assumptions and limits
 

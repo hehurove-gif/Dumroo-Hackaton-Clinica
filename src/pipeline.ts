@@ -8,11 +8,14 @@ import { normalizePatients } from "./normalize/patients.ts";
 import { normalizeEvents } from "./normalize/events.ts";
 import { normalizeObservations } from "./normalize/observations.ts";
 import { mapDrugs } from "./normalize/drugs.ts";
+import { buildPrivate, exportPrivate, loadKey, removeDatabase } from "./privacy.ts";
 import { reconcile, writeOutputs, type Reconciliation } from "./report.ts";
 
 export interface Options {
   dataDir: string;
   outDir: string;
+  /** Holds the pseudonym key. Keep it out of the output folder and the repository. */
+  vaultDir: string;
   /** Dates after this one are rejected (YYYY-MM-DD). Defaults to today. */
   today?: string;
 }
@@ -21,8 +24,10 @@ export interface Options {
  * raw and staging data contain identities, so they live in a temporary database
  * that is deleted when the run ends, also when it fails.
  */
-export async function runPipeline({ dataDir, outDir, today }: Options): Promise<Reconciliation[]> {
+export async function runPipeline({ dataDir, outDir, vaultDir, today }: Options): Promise<Reconciliation[]> {
   const asOf = today ?? new Date().toISOString().slice(0, 10);
+  const key = loadKey(vaultDir, outDir);
+  removeDatabase(outDir); // never leave a database from an earlier run
   const workDir = mkdtempSync(join(tmpdir(), "clinical-"));
   let db: Db | undefined;
   try {
@@ -35,9 +40,11 @@ export async function runPipeline({ dataDir, outDir, today }: Options): Promise<
     await normalizeEvents(db, "medications", asOf);
     await normalizeObservations(db, asOf);
     await mapDrugs(db);
+    await buildPrivate(db, key);
     const rows = await reconcile(db, totals);
     mkdirSync(outDir, { recursive: true });
     await writeOutputs(db, outDir, rows);
+    await exportPrivate(db, outDir);
     return rows;
   } finally {
     db?.close();

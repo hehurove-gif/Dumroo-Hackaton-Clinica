@@ -5,7 +5,8 @@
   "scripts": {
     "pipeline": "tsx src/cli.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "query": "tsx src/query-cli.ts"
   },
   "repository": {
     "type": "git",

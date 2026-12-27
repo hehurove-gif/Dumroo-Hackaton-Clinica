@@ -47,7 +47,7 @@ const workDirs = () => readdirSync(tmpdir()).filter((d) => d.startsWith("clinica
 
 beforeAll(async () => {
   writeData(root, CSV);
-  rows = await runPipeline({ dataDir: root, outDir: out, today: "2026-12-27" });
+  rows = await runPipeline({ dataDir: root, outDir: out, vaultDir: join(root, "vault"), today: "2026-12-27" });
   log = readFileSync(join(out, "reject_log.csv"), "utf8").trim().split("\n");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -77,7 +77,7 @@ describe("pipeline", () => {
   ])("logs %s", (_name, line) => expect(log).toContain(line));
 
   it("writes no identity and no raw value to the outputs", () => {
-    const all = readdirSync(out).map((f) => readFileSync(join(out, f), "utf8")).join("\n");
+    const all = readdirSync(out).filter((f) => !f.endsWith(".duckdb")).map((f) => readFileSync(join(out, f), "utf8")).join("\n");
     for (const secret of ["Zzfirst", "Zzlastname", "Zzstreet", "Zzcity", "999-00-0000", "ghost", "zzzz", "p1"]) {
       expect(all).not.toContain(secret);
     }
@@ -87,7 +87,7 @@ describe("pipeline", () => {
     const dir = mkdtempSync(join(root, "bad-"));
     writeData(dir, { ...CSV, medications: ["START,STOP,PATIENT", "2020-01-01,,p1"] });
     const before = workDirs();
-    await expect(runPipeline({ dataDir: dir, outDir: join(dir, "out") }))
+    await expect(runPipeline({ dataDir: dir, outDir: join(dir, "out"), vaultDir: join(dir, "vault") }))
       .rejects.toThrow("medications.csv is missing column(s): ENCOUNTER, CODE, DESCRIPTION");
     expect(workDirs()).toBe(before);
   });

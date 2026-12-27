@@ -30,6 +30,7 @@ const RULES: [string, string, string][] = [
   ["R23", "Repeated patient Id with different data", "all rejected"],
   ["R24", "Unreadable STOP or DEATHDATE: set to NULL", "flagged"],
   ["R25", "Long free-text value not copied", "value removed"],
+  ["R26", "Text value containing the patient's identity not copied", "value removed"],
 ];
 
 export interface Reconciliation {

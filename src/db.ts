@@ -12,8 +12,8 @@ export class Db {
     private readonly conn: DuckDBConnection,
   ) {}
 
-  static async open(path: string): Promise<Db> {
-    const instance = await DuckDBInstance.create(path);
+  static async open(path: string, options?: Record<string, string>): Promise<Db> {
+    const instance = await DuckDBInstance.create(path, options);
     return new Db(instance, await instance.connect());
   }
 

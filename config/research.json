@@ -1,0 +1,8 @@
+{
+  "diagnosis": "44054006",
+  "drug": "metformin",
+  "minAge": 18,
+  "lab": "4548-4",
+  "operator": "gt",
+  "value": 5.7
+}

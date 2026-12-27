@@ -1,16 +1,22 @@
+import { join } from "node:path";
 import { parseArgs } from "node:util";
+import research from "../config/research.json" with { type: "json" };
 import { PipelineError } from "./db.ts";
 import { runPipeline } from "./pipeline.ts";
+import { runQuery, type Operator } from "./query.ts";
 
-const USAGE = "Usage: npm run pipeline -- --data <folder> --out <folder>";
+const USAGE = "Usage: npm run pipeline -- --data <folder> --out <folder> [--vault <folder>]";
 
 try {
-  const { values } = parseArgs({ options: { data: { type: "string" }, out: { type: "string" } } });
+  const { values } = parseArgs({ options: { data: { type: "string" }, out: { type: "string" }, vault: { type: "string", default: "vault" } } });
   if (!values.data || !values.out) throw new PipelineError(USAGE);
-  const rows = await runPipeline({ dataDir: values.data, outDir: values.out });
+  const rows = await runPipeline({ dataDir: values.data, outDir: values.out, vaultDir: values.vault });
   console.table(rows);
-  console.log(`Wrote reject_log.csv and rules_report.md to ${values.out}`);
-  console.log("Not implemented yet: privacy layer (clean.duckdb) and Query API.");
+  console.log(`Wrote clean.duckdb, reject_log.csv and rules_report.md to ${values.out}`);
+
+  const answer = await runQuery(join(values.out, "clean.duckdb"),
+    { type: "cohort", ...research, operator: research.operator as Operator });
+  console.log("Research question (config/research.json):", JSON.stringify(answer));
 } catch (error) {
   // Other errors may quote data values, so only their type is printed.
   console.error(error instanceof PipelineError

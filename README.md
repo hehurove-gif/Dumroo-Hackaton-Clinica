@@ -42,7 +42,7 @@ Read-only, no free SQL, counts of distinct patients only. Counts below 10 (zero 
     npm run snapshot                  # precomputed counts for publishing
     npx wrangler deploy               # publishes web/public to Cloudflare Workers
 
-Run the pipeline with `--out out` first, or pass `--out <folder>`. The published page is static: it has
+Run the pipeline with `--out out` first, or pass `--out <folder>`. The page uses [Simple.css](https://simplecss.org/) (MIT, copied into `web/public`). The published page is static: it has
 no database and no query form. Publishing several counts lets a reader compare them, so the snapshot
 holds only the research question, the largest groups and row totals.
 

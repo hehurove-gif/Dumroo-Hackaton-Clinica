@@ -42,3 +42,11 @@ it("answers, refuses and rejects through HTTP", async () => {
   expect(await ask("type=diagnosis&code=222")).toEqual({ status: "refused", reason: "small_count" });
   expect(await ask("type=lab&code=4548-4&op=gt&value=")).toEqual({ error: "Invalid number" });
 });
+
+it("serves the page and its stylesheet", async () => {
+  for (const [path, type] of [["/", "text/html"], ["/simple.min.css", "text/css"]]) {
+    const response = await fetch(base + path);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain(type);
+  }
+});

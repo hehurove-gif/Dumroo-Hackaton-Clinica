@@ -3,131 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clinical Data Dashboard</title>
+<title>Mini Clinical Data Platform</title>
+<meta name="description" content="A pipeline that turns patient records into a private dataset, queried through patient counts.">
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="simple.min.css">
 <style>
-  :root { --bg:#f4f6f5; --card:#fff; --ink:#17211f; --muted:#5b6b67; --line:#d9e1de; --accent:#0f6e62; --warn:#9a4b00; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#111816; --card:#18221f; --ink:#e6eeeb; --muted:#9bada8; --line:#2b3a36; --accent:#4cc2b0; --warn:#f0a356; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
-  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:16px; grid-template-columns:1fr 1fr; }
-  header, .wide { grid-column:1 / -1; }
-  @media (max-width:760px) { main { grid-template-columns:1fr; } }
-  h1 { font-size:22px; margin:0; } h2 { font-size:15px; margin:0 0 12px; }
-  .muted { color:var(--muted); margin:4px 0 0; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; min-width:0; }
-  .big { font-size:56px; font-weight:700; color:var(--accent); line-height:1.1; font-variant-numeric:tabular-nums; }
-  .refused { color:var(--warn); font-size:20px; font-weight:600; }
-  .bar { display:grid; grid-template-columns:minmax(0,1fr) 56px; gap:8px; margin-bottom:8px; }
-  .bar span { overflow-wrap:anywhere; } .bar b { text-align:right; font-variant-numeric:tabular-nums; }
-  .track { grid-column:1 / -1; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
-  .track i { display:block; height:100%; background:var(--accent); }
-  .scroll { overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
-  th:first-child, td:first-child { text-align:left; }
-  form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
-  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
-  input, select, button { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
-  input { width:150px; }
-  button { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600; cursor:pointer; }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  ol, ul { margin:0; padding-left:20px; } li { margin-bottom:6px; }
-  pre { overflow-x:auto; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:12px; margin:8px 0 0; }
-  a { color:var(--accent); }
+  /* Simple.css does the styling. These are the only changes. */
+  :root { --accent:#0f6e62; --accent-hover:#0b554c; }
+  @media (prefers-color-scheme: dark) { :root { --accent:#4cc2b0; --accent-hover:#6fd3c3; } }
+  .count { font-size:3.5rem; font-weight:700; color:var(--accent); line-height:1.1; margin:0; }
+  th.num, td.num { text-align:right; white-space:nowrap; }
+  #diagnoses td:first-child, #rules td:first-child { overflow-wrap:anywhere; }
+  /* Wide tables scroll inside their box on phones. */
+  #files, #diagnoses, #drugs, #rules { overflow-x:auto; }
+  @media (max-width:480px) { th, td { padding:4px 6px; font-size:0.85rem; } }
+  @media (max-width:480px) { #files th, #files td { padding:4px; font-size:0.75rem; } }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
+<header>
+  <h1>Mini Clinical Data Platform</h1>
+  <p>It turns four files of patient records into one private dataset that researchers query by counting patients, without seeing individual records.</p>
+</header>
 <main>
-  <header>
-    <h1>Clinical Data Dashboard</h1>
-    <p class="muted" id="mode">Loading</p>
-  </header>
-  <section class="wide">
-    <h2>Research question</h2>
-    <div id="answer"></div>
-    <p class="muted" id="question"></p>
+  <section>
+    <h2>The research question</h2>
+    <p>How many patients aged 18 or over when they started metformin, with type 2 diabetes, had at least one HbA1c above 5.7% after their first metformin date?</p>
+    <div id="answer" role="status"></div>
+    <p><small id="mode">Loading the answer</small></p>
   </section>
-  <section class="wide" id="explorer" hidden>
+
+  <section id="explorer" hidden>
     <h2>Count patients</h2>
     <form id="form">
-      <label>Query<select name="type">
+      <label>Query <select name="type">
         <option value="cohort">Cohort</option><option value="diagnosis">By diagnosis</option>
         <option value="lab">By lab result</option><option value="drug">By drug</option>
       </select></label>
-      <label data-for="diagnosis">SNOMED code<input name="code" value="44054006"></label>
-      <label data-for="cohort">Diagnosis (SNOMED)<input name="diagnosis" value="44054006"></label>
-      <label data-for="cohort drug">Drug ingredient<input name="drug" value="metformin"></label>
-      <label data-for="cohort">Minimum age at first use<input name="min-age" type="number" value="18"></label>
-      <label data-for="cohort">Later lab (LOINC)<input name="lab" value="4548-4"></label>
-      <label data-for="lab">LOINC code<input name="code" value="4548-4" disabled></label>
-      <label data-for="cohort lab">Operator<select name="op">
+      <label data-for="diagnosis">SNOMED code <input name="code" value="44054006"></label>
+      <label data-for="cohort">Diagnosis (SNOMED) <input name="diagnosis" value="44054006"></label>
+      <label data-for="cohort drug">Drug ingredient <input name="drug" value="metformin"></label>
+      <label data-for="cohort">Minimum age at first use <input name="min-age" type="number" value="18"></label>
+      <label data-for="cohort">Later lab (LOINC) <input name="lab" value="4548-4"></label>
+      <label data-for="lab">LOINC code <input name="code" value="4548-4" disabled></label>
+      <label data-for="cohort lab">Operator <select name="op">
         <option value="gt">&gt;</option><option value="gte">&gt;=</option><option value="lt">&lt;</option><option value="lte">&lt;=</option>
       </select></label>
-      <label data-for="cohort lab">Value<input name="value" type="number" step="any" value="5.7"></label>
+      <label data-for="cohort lab">Value <input name="value" type="number" step="any" value="5.7"></label>
       <button>Count</button>
     </form>
-    <div id="result" role="status" style="margin-top:12px"></div>
+    <div id="result" role="status"></div>
   </section>
-  <section><h2>Most common diagnoses (patients)</h2><div id="diagnoses"></div></section>
-  <section><h2>Most common drugs (patients)</h2><div id="drugs"></div></section>
-  <section class="wide"><h2>Rows per file</h2><div class="scroll" id="files"></div></section>
-  <section class="wide"><h2>Data quality rules applied to events (rows)</h2><div class="scroll" id="rules"></div></section>
-  <section class="wide">
-    <h2>How it works</h2>
+
+  <section>
+    <h2>What it does</h2>
     <ol>
-      <li><b>Ingest.</b> Four CSV files are loaded as text. Each row ends as clean, rejected or removed, and the totals must match.</li>
-      <li><b>Normalize.</b> One date format, generic drug ingredients and one unit per lab. Every change is counted by rule.</li>
-      <li><b>Protect.</b> Identifiers become stable pseudonyms, birth dates become the age at each event, each patient's dates are shifted and text answers are not published.</li>
-      <li><b>Query.</b> Only counts of distinct patients, with no free SQL. Counts below 10 are refused.</li>
+      <li><strong>Loads</strong> patients, conditions, medications and observations. Every row ends as clean, rejected or removed, with the reason, and the totals must match.</li>
+      <li><strong>Normalizes</strong> to one date format, generic drug names and one unit per lab test.</li>
+      <li><strong>Protects</strong> identities before writing the dataset.</li>
+      <li><strong>Answers</strong> counts of patients by diagnosis, lab value or drug.</li>
     </ol>
   </section>
-  <section class="wide">
-    <h2>Bad inputs it handles</h2>
-    <div class="scroll"><table>
-      <tr><th>Input</th><th style="text-align:left">What happens</th></tr>
-      <tr><td>HbA1c in mmol/mol</td><td style="text-align:left">Converted to % and logged</td></tr>
-      <tr><td>HbA1c in mg/dL</td><td style="text-align:left">Rejected</td></tr>
-      <tr><td>Date 2021-02-30</td><td style="text-align:left">Rejected</td></tr>
-      <tr><td>Record of an unknown patient</td><td style="text-align:left">Rejected</td></tr>
-      <tr><td>Query that isolates one patient</td><td style="text-align:left">Refused</td></tr>
-      <tr><td>Drug stop date before its start</td><td style="text-align:left">Stop date cleared and flagged</td></tr>
-    </table></div>
+
+  <section>
+    <h2>How privacy works</h2>
+    <ul>
+      <li>Names, addresses and ID numbers become stable made-up IDs, built with a secret key.</li>
+      <li>Birth dates are replaced by the age at each event.</li>
+      <li>All dates of a patient move by the same secret number of days, so their order stays.</li>
+      <li>Text answers are not published.</li>
+      <li>There is no free SQL, and any count under 10 is refused.</li>
+    </ul>
+    <p><strong>Limits.</strong> This is not HIPAA Safe Harbor. Comparing several allowed counts can still single out a small group; the <a href="https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica/blob/main/docs/one-page.md">design notes</a> explain how we would stop it.</p>
   </section>
-  <section class="wide">
-    <h2>Run it with live queries</h2>
-    <p class="muted">Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
-    <pre>git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
+
+  <section>
+    <h2>Bad inputs it handles</h2>
+    <table>
+      <tr><th>Input</th><th>What happens</th></tr>
+      <tr><td>HbA1c in mmol/mol</td><td>Converted to % and logged</td></tr>
+      <tr><td>HbA1c in mg/dL</td><td>Rejected</td></tr>
+      <tr><td>Date 2021-02-30</td><td>Rejected</td></tr>
+      <tr><td>Record of an unknown patient</td><td>Rejected</td></tr>
+      <tr><td>Query that isolates one patient</td><td>Refused</td></tr>
+      <tr><td>Drug stop date before its start</td><td>Stop date cleared and flagged</td></tr>
+    </table>
+  </section>
+
+  <section id="numbers" hidden>
+    <h2>Last run</h2>
+    <div id="files"></div>
+    <details><summary>Most common diagnoses</summary><div id="diagnoses"></div></details>
+    <details><summary>Most common drugs</summary><div id="drugs"></div></details>
+    <details><summary>Data quality rules applied to events</summary><div id="rules"></div></details>
+  </section>
+
+  <section>
+    <h2>Run it</h2>
+    <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
+    <pre><code>git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
 cd Dumroo-Hackaton-Clinica
 npm install
 npm run pipeline -- --data path/to/csv --out out
-npm run dashboard</pre>
-    <p class="muted">Then open http://localhost:8787. Source: <a href="https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica">GitHub repository</a>.</p>
+npm run dashboard</code></pre>
+    <p>Then open http://localhost:8787 to run your own counts.</p>
   </section>
-  <p class="muted wide">Counts below 10 are never shown. Data: Coherent Data Set, MITRE, CC BY 4.0.</p>
 </main>
+<footer>
+  <p>Data: Coherent Data Set, MITRE, CC BY 4.0. All patients are synthetic.<br>
+  <a href="https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica">Source code</a></p>
+  <p>Developed by <a href="https://hetor.dev">Hetor</a></p>
+</footer>
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = (n) => Number(n).toLocaleString("en-US");
 
 function show(target, answer) {
-  target.replaceChildren(answer.status === "ok" ? el("div", num(answer.count), "big")
-    : el("div", answer.error ?? "Refused: fewer than 10 patients", "refused"));
+  target.replaceChildren(answer.status === "ok" ? el("p", num(answer.count), "count")
+    : el("p", answer.error ?? "Refused: fewer than 10 patients"));
 }
-function bars(target, groups) {
-  const max = Math.max(1, ...groups.map((g) => g.count));
-  target.replaceChildren(...groups.map((g) => {
-    const row = el("div", undefined, "bar"), track = el("div", undefined, "track"), fill = el("i");
-    fill.style.width = (100 * g.count / max) + "%";
-    track.append(fill);
-    row.append(el("span", g.label), el("b", num(g.count)), track);
-    return row;
-  }));
-}
+// The first column is text; the rest are numbers.
 function table(target, head, rows) {
-  const t = el("table"), tr = (cells, tag) => { const r = el("tr"); r.append(...cells.map((c) => el(tag, String(c)))); return r; };
+  const t = el("table"), tr = (cells, tag) => {
+    const r = el("tr");
+    r.append(...cells.map((c, i) => el(tag, String(c), i ? "num" : "")));
+    return r;
+  };
   t.append(tr(head, "th"), ...rows.map((r) => tr(r, "td")));
   target.replaceChildren(t);
 }
@@ -157,19 +160,18 @@ form.addEventListener("submit", async (e) => {
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (data.error) throw new Error(data.error);
-    $("mode").textContent = data.live ? "Live queries against the local database" : "Published snapshot of precomputed counts. Run it locally for live queries.";
-    const r = data.research, op = { gt: ">", gte: ">=", lt: "<", lte: "<=" }[r.operator];
-    show($("answer"), r.answer);
-    $("question").textContent = `Patients with diagnosis ${r.diagnosis}, first ${r.drug} at age ${r.minAge} or older, and a later lab ${r.lab} ${op} ${r.value}.`;
+    show($("answer"), data.research.answer);
+    $("mode").textContent = data.live ? "Counted now from the local database." : "Precomputed from the challenge data.";
     $("explorer").hidden = !data.live;
     fields();
-    bars($("diagnoses"), data.diagnoses);
-    bars($("drugs"), data.drugs);
     table($("files"), ["File", "Read", "Clean", "Rejected", "Removed"],
       data.reconciliation.map((f) => [f.file, num(f.read), num(f.clean), num(f.rejected), num(f.removed)]));
+    table($("diagnoses"), ["Diagnosis", "Patients"], data.diagnoses.map((g) => [g.label, num(g.count)]));
+    table($("drugs"), ["Drug", "Patients"], data.drugs.map((g) => [g.label, num(g.count)]));
     table($("rules"), ["Rule", "Rows"], data.rules.map((x) => [`${x.id} ${x.what}`, num(x.rows)]));
+    $("numbers").hidden = false;
   } catch (error) {
-    $("mode").textContent = error.message || "No data yet. Run the pipeline, then npm run snapshot.";
+    $("mode").textContent = error.message || "The answer appears here after a run: npm run pipeline, then npm run snapshot.";
   }
 })();
 </script>

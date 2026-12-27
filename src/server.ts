@@ -8,6 +8,7 @@ import { PipelineError } from "./db.ts";
 import { runQuery, type Operator, type Query } from "./query.ts";
 
 const PAGE = fileURLToPath(new URL("../web/public/index.html", import.meta.url));
+const STYLES = fileURLToPath(new URL("../web/public/simple.min.css", import.meta.url));
 
 function toQuery(p: URLSearchParams): Query {
   const text = (name: string) => p.get(name)?.trim() ?? "";
@@ -37,6 +38,7 @@ export function createDashboard(outDir: string) {
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (url.pathname === "/") return send(200, "text/html; charset=utf-8", readFileSync(PAGE, "utf8"));
+      if (url.pathname === "/simple.min.css") return send(200, "text/css; charset=utf-8", readFileSync(STYLES, "utf8"));
       if (url.pathname === "/snapshot.json") return json(200, await dashboardData(outDir, true));
       if (url.pathname === "/api/query") {
         return json(200, await runQuery(join(outDir, "clean.duckdb"), toQuery(url.searchParams)));

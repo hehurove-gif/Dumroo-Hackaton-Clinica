@@ -14,6 +14,7 @@ It builds the private database and prints the answer to the research question (`
 `<folder>` must contain `patients.csv`, `conditions.csv`, `medications.csv` and `observations.csv`.
 
     npm test            # invented data only, see docs/test-plan.md
+    npm run demo -- --data <folder>   # research question, then the bad inputs
     npm run demo:bad-inputs
     npm run typecheck
 
@@ -50,7 +51,7 @@ holds only the research question, the largest groups and row totals.
 - `clean.duckdb`: pseudonymized tables, age at each event instead of birth date. No names, addresses,
   identifiers, demographic columns, event descriptions or text answers (R25).
 - `reject_log.csv`: file, record number (1 = first data row), column, rule, action, scope. No data values.
-- `rules_report.md`: reconciliation and rows affected per rule, including zeros.
+- `rules_report.md`: reconciliation, and for each rule what it does, why, and rows affected (zeros included).
 
 For every file, `read = clean + rejected + removed`, or the run fails. `scope=value` entries change
 or flag one value and keep the row.

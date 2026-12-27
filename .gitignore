@@ -1,6 +1,8 @@
 node_modules/
 # Never commit data, outputs, keys or mappings
 *.csv
+# Invented inputs for the demo and tests
+!tests/bad_inputs/*.csv
 *.duckdb
 *.duckdb.wal
 data/

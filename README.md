@@ -13,7 +13,8 @@ It builds the private database and prints the answer to the research question (`
 
 `<folder>` must contain `patients.csv`, `conditions.csv`, `medications.csv` and `observations.csv`.
 
-    npm test            # invented data only
+    npm test            # invented data only, see docs/test-plan.md
+    npm run demo:bad-inputs
     npm run typecheck
 
 ## Status

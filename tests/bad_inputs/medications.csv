@@ -1,0 +1,13 @@
+START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION
+2020-03-10,,demo0,enc0,860975,Metformin
+2020-03-10,,demo1,enc1,860975,Metformin
+2020-03-10,,demo2,enc2,860975,Metformin
+2020-03-10,,demo3,enc3,860975,Metformin
+2020-03-10,,demo4,enc4,860975,Metformin
+2020-03-10,,demo5,enc5,860975,Metformin
+2020-03-10,,demo6,enc6,860975,Metformin
+2020-03-10,,demo7,enc7,860975,Metformin
+2020-03-10,,demo8,enc8,860975,Metformin
+2020-03-10,,demo9,enc9,860975,Metformin
+2020-03-10,,demo10,enc10,860975,Metformin
+2020-06-10,2020-06-01,demo0,enc0,860975,T6 stop before start

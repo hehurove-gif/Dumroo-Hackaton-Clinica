@@ -31,6 +31,9 @@ export function createDashboard(outDir: string) {
       response.end(body);
     };
     const json = (status: number, body: unknown) => send(status, "application/json", JSON.stringify(body));
+    const host = (request.headers.host ?? "").replace(/:\d+$/, "");
+    if (host !== "localhost" && host !== "127.0.0.1") return json(403, { error: "Forbidden" });
+    if (request.method !== "GET") return json(405, { error: "Read-only" });
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (url.pathname === "/") return send(200, "text/html; charset=utf-8", readFileSync(PAGE, "utf8"));

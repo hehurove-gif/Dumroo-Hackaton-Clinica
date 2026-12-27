@@ -1,0 +1,13 @@
+DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE
+2020-04-01,demo0,enc0,4548-4,T1 mmol per mol,53,mmol/mol,numeric
+2020-04-01,demo1,enc1,4548-4,T2 wrong unit,140,mg/dL,numeric
+2020-05-01,demo1,enc1,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo2,enc2,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo3,enc3,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo4,enc4,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo5,enc5,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo6,enc6,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo7,enc7,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo8,enc8,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo9,enc9,4548-4,HbA1c,6.5,%,numeric
+2020-05-01,demo10,enc10,4548-4,T5 only one above 9,9.2,%,numeric

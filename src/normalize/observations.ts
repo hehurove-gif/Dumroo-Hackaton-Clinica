@@ -1,7 +1,7 @@
 import { LABS, MAX_TEXT_VALUE_LENGTH, UNIT_ALIASES } from "../config.ts";
 import { type Db, lit } from "../db.ts";
 import { countRows, logRows } from "../log.ts";
-import { calendarDate, hasTime, text } from "./common.ts";
+import { calendarDate, hasTime, text, validCode } from "./common.ts";
 
 const STG = "stg_observations";
 
@@ -26,6 +26,7 @@ async function stage(db: Db, today: string): Promise<void> {
     SELECT n.*, p.death_date, CASE
         WHEN n.copy_num > 1 THEN 'R09'
         WHEN n.patient_id IS NULL OR n.code_value IS NULL OR ${text('n."DATE"')} IS NULL THEN 'R07'
+        WHEN NOT ${validCode("n.code_value")} THEN 'R27'
         WHEN n.obs_date IS NULL THEN 'R02'
         WHEN n.obs_date > DATE '${today}' THEN 'R03'
         WHEN p.patient_id IS NULL THEN 'R08'
@@ -35,7 +36,7 @@ async function stage(db: Db, today: string): Promise<void> {
     FROM n LEFT JOIN clean_patients p USING (patient_id)`);
 
   await logRows(db, "observations", STG, "drop_rule = 'R09'", "R09", "removed");
-  for (const rule of ["R07", "R02", "R03", "R08", "R17"]) {
+  for (const rule of ["R07", "R27", "R02", "R03", "R08", "R17"]) {
     await logRows(db, "observations", STG, `drop_rule = '${rule}'`, rule, "rejected");
   }
 }

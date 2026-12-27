@@ -1,0 +1,14 @@
+START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION
+2019-01-01,,demo0,enc0,44054006,Diabetes
+2019-01-01,,demo1,enc1,44054006,Diabetes
+2019-01-01,,demo2,enc2,44054006,Diabetes
+2019-01-01,,demo3,enc3,44054006,Diabetes
+2019-01-01,,demo4,enc4,44054006,Diabetes
+2019-01-01,,demo5,enc5,44054006,Diabetes
+2019-01-01,,demo6,enc6,44054006,Diabetes
+2019-01-01,,demo7,enc7,44054006,Diabetes
+2019-01-01,,demo8,enc8,44054006,Diabetes
+2019-01-01,,demo9,enc9,44054006,Diabetes
+2019-01-01,,demo10,enc10,44054006,Diabetes
+2021-02-30,,demo0,enc0,44054006,T3 impossible date
+2020-01-01,,ghost,enc0,44054006,T4 unknown patient

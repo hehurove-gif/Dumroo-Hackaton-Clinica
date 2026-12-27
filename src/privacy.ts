@@ -64,8 +64,9 @@ export async function buildPrivate(db: Db, key: string): Promise<void> {
   await db.run("CREATE TABLE private.drug_ingredients AS SELECT * FROM drug_ingredients");
   // Terminology names for the dashboard, only for codes shared by at least 10 patients.
   await db.run(`CREATE TABLE private.diagnosis_labels AS
-    SELECT code, min(description) AS label FROM clean_conditions
-    GROUP BY code HAVING count(DISTINCT patient_id) >= 10`);
+    SELECT code, description AS label FROM clean_conditions WHERE description IS NOT NULL
+    GROUP BY code, description HAVING count(DISTINCT patient_id) >= 10
+    QUALIFY row_number() OVER (PARTITION BY code ORDER BY count(DISTINCT patient_id) DESC, description) = 1`);
 }
 
 /** R26: a short text answer that contains the patient's own identity is not copied. */
@@ -75,7 +76,7 @@ async function removeIdentifyingText(db: Db): Promise<void> {
   await db.run(`CREATE TABLE r26 AS SELECT o.row_num FROM clean_observations o
     JOIN clean_patients p USING (patient_id)
     WHERE o.value_text IS NOT NULL AND (${has("first_value", 4)} OR ${has("last_value", 4)}
-      OR ${has("ssn_value", 6)} OR ${has("address_value", 8)})`);
+      OR ${has("patient_id", 6)} OR ${has("ssn_value", 6)} OR ${has("address_value", 8)})`);
   await logRows(db, "observations", "r26", "true", "R26", "removed", "VALUE", "value");
   await db.run("UPDATE clean_observations SET value_text = NULL WHERE row_num IN (SELECT row_num FROM r26)");
 }
@@ -95,5 +96,9 @@ export async function exportPrivate(db: Db, outDir: string): Promise<void> {
 }
 
 export function removeDatabase(outDir: string): void {
-  for (const name of ["clean.duckdb", "clean.duckdb.wal"]) rmSync(join(outDir, name), { force: true });
+  try {
+    for (const name of ["clean.duckdb", "clean.duckdb.wal"]) rmSync(join(outDir, name), { force: true });
+  } catch {
+    throw new PipelineError("Cannot replace clean.duckdb. Close the dashboard or any program using it.");
+  }
 }

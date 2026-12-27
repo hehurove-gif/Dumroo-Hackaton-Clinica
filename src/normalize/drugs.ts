@@ -27,6 +27,16 @@ export function ingredientsFromDescription(description: string): string[] {
   return [...new Set(names.filter((n) => /[a-z]{3}/.test(n)))];
 }
 
+/** A description is free text, so a derived name is dropped if it contains any patient's identity. */
+async function quotesAPatient(db: Db, names: string[]): Promise<boolean> {
+  if (!names.length) return false;
+  const found = await db.count(`SELECT count(*) AS n FROM clean_patients p,
+    (VALUES ${names.map((n) => `(${lit(n)})`).join(", ")}) AS d(name)
+    WHERE ${["first_value", "last_value"].map((c) =>
+      `(length(p.${c}) >= 4 AND contains(d.name, lower(p.${c})))`).join(" OR ")}`);
+  return found > 0;
+}
+
 /** Bridge table code -> ingredient, so combination drugs never duplicate a prescription. */
 export async function mapDrugs(db: Db): Promise<void> {
   await db.run("CREATE TABLE drug_ingredients (code VARCHAR, ingredient VARCHAR, source VARCHAR)");
@@ -34,7 +44,8 @@ export async function mapDrugs(db: Db): Promise<void> {
     "SELECT code, min(description) AS description FROM clean_medications GROUP BY code ORDER BY code");
   for (const { code, description } of drugs) {
     const known = DRUG_TABLE[code];
-    const names = known ?? ingredientsFromDescription(description ?? "");
+    let names = known ?? ingredientsFromDescription(description ?? "");
+    if (!known && (await quotesAPatient(db, names))) names = [];
     const source = known ? "table" : names.length ? "fallback" : "unresolved";
     for (const name of names.length ? names : [null]) {
       await db.run(`INSERT INTO drug_ingredients VALUES

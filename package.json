@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "query": "tsx src/query-cli.ts",
     "dashboard": "tsx src/server.ts",
-    "snapshot": "tsx src/snapshot.ts"
+    "snapshot": "tsx src/snapshot.ts",
+    "demo:bad-inputs": "tsx src/bad-inputs-demo.ts"
   },
   "repository": {
     "type": "git",

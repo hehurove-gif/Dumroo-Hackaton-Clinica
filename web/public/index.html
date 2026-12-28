@@ -107,6 +107,7 @@
   <section>
     <h2>Run it</h2>
     <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
+    <p><strong>Before you run it:</strong> replace <code>YOUR_CSV_FOLDER</code> with the folder that holds your CSV files.</p>
     <div class="code-block">
       <button type="button" class="copy-button" id="copy-commands" aria-label="Copiar comandos" title="Copiar comandos">
         <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
@@ -115,7 +116,7 @@
       <pre><code id="commands">git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
 cd Dumroo-Hackaton-Clinica
 npm install
-npm run pipeline -- --data path/to/csv --out out
+npm run pipeline -- --data "YOUR_CSV_FOLDER" --out out
 npm run dashboard</code></pre>
     </div>
     <p>Then open http://localhost:8787 to run your own counts.</p>
@@ -193,9 +194,9 @@ form.addEventListener("submit", async (e) => {
 (async () => {
   try {
     const response = await fetch("snapshot.json", { cache: "no-store" });
-    if (!response.ok) throw new Error();
+    // The local server says why it failed; a published page without a snapshot does not.
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error);
     const data = await response.json();
-    if (data.error) throw new Error(data.error);
     show($("answer"), data.research.answer);
     $("mode").textContent = data.live ? "Counted now from the local database." : "Precomputed from the challenge data.";
     $("explorer").hidden = !data.live;

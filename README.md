@@ -9,6 +9,10 @@ Requires Node 22.12 or newer.
     npm install
     npm run pipeline -- --data <folder> --out <folder> [--vault <folder>]
 
+Replace each `<folder>` with a real path, in quotes if it has spaces. For example, in PowerShell:
+
+    npm run pipeline -- --data "C:\Users\me\Desktop\csv" --out out
+
 It builds the private database and prints the answer to the research question (`config/research.json`).
 
 `<folder>` must contain `patients.csv`, `conditions.csv`, `medications.csv` and `observations.csv`.

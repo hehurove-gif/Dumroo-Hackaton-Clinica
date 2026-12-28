@@ -88,9 +88,12 @@ export async function writeOutputs(db: Db, outDir: string, rows: Reconciliation[
   ];
   writeFileSync(join(outDir, "rules_report.md"), lines.join("\n"));
 
-  // Row counts only, for the dashboard. The patients file is left out of the per-rule totals.
-  const rules = RULES.map(([id, what]) => ({
-    id, what, rows: FILES.filter((f) => f !== "patients").reduce((sum, f) => sum + n(f, id), 0),
-  })).filter((r) => r.rows > 0);
-  writeFileSync(join(outDir, "summary.json"), JSON.stringify({ reconciliation: rows, rules }, null, 2));
+  // Counts and rule texts only, for the dashboard: no record numbers and no values.
+  const rules = RULES.map(([id, what, action, why]) => ({
+    id, what, action, why, files: Object.fromEntries(FILES.map((f) => [f, n(f, id)])),
+  }));
+  const logged = await db.all<{ file: string; rule: string; action: string; scope: string; n: string }>(`
+    SELECT file, rule, action, scope, count(*) AS n FROM reject_log GROUP BY ALL ORDER BY file, rule`);
+  const log = logged.map((l) => ({ ...l, n: Number(l.n) }));
+  writeFileSync(join(outDir, "summary.json"), JSON.stringify({ reconciliation: rows, rules, log }, null, 2));
 }

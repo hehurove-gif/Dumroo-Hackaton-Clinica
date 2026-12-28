@@ -11,13 +11,17 @@
   /* Simple.css does the styling. These are the only changes. */
   :root { --accent:#0f6e62; --accent-hover:#0b554c; }
   @media (prefers-color-scheme: dark) { :root { --accent:#4cc2b0; --accent-hover:#6fd3c3; } }
+  nav a { display:inline-block; }
   .count { font-size:3.5rem; font-weight:700; color:var(--accent); line-height:1.1; margin:0; }
   th.num, td.num { text-align:right; white-space:nowrap; }
-  #diagnoses td:first-child, #rules td:first-child { overflow-wrap:anywhere; }
+  th { text-align:left; }
+  th.num { text-align:right; }
+  #diagnoses td:first-child, #discards td:nth-child(2), #rules td:first-child, #privacy td { overflow-wrap:anywhere; }
+  table.wrap td, table.wrap th { text-align:left; white-space:normal; vertical-align:top; }
   /* Wide tables scroll inside their box on phones. */
-  #files, #diagnoses, #drugs, #rules { overflow-x:auto; }
+  #files, #discards, #entries, #diagnoses, #drugs, #rules { overflow-x:auto; }
   @media (max-width:480px) { th, td { padding:4px 6px; font-size:0.85rem; } }
-  @media (max-width:480px) { #files th, #files td { padding:4px; font-size:0.75rem; } }
+  @media (max-width:480px) { #files th, #files td { padding:3px; font-size:0.68rem; } }
   .code-block { position:relative; }
   .copy-button { position:absolute; top:0.65rem; right:0.65rem; display:grid; place-items:center; width:2.5rem; height:2.5rem; padding:0; margin:0; }
   .copy-icon { width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; }
@@ -30,6 +34,7 @@
 <header>
   <h1>Mini Clinical Data Platform</h1>
   <p>It turns four files of patient records into one private dataset that researchers query by counting patients, without seeing individual records.</p>
+  <nav><a href="#ingestion">Ingestion</a> <a href="#normalization">Normalization</a> <a href="#privacy">Privacy</a> <a href="#query">Query API</a></nav>
 </header>
 <main>
   <section>
@@ -39,8 +44,59 @@
     <p><small id="mode">Loading the answer</small></p>
   </section>
 
-  <section id="explorer" hidden>
-    <h2>Count patients</h2>
+  <section id="ingestion">
+    <h2>1. Ingestion</h2>
+    <p>The four files are loaded into one store. Every row ends as clean, rejected or removed, and the totals must match or the run fails.</p>
+    <p id="ingestion-wait"><small>Row counts appear after a run.</small></p>
+    <div id="ingestion-data" hidden>
+      <div id="files"></div>
+      <h3>Everything that was discarded</h3>
+      <p><small>“Value removed” means one value was taken out and the row was kept.</small></p>
+      <div id="discards"></div>
+      <div id="browser" hidden>
+        <h3>Entry by entry</h3>
+        <p><small>Record 1 is the first data row of the file. The log never stores data values. The complete list is in <code>reject_log.csv</code> in the output folder.</small></p>
+        <form id="filters">
+          <label>File <select name="file"><option value="">All files</option><option>patients</option><option>conditions</option><option>medications</option><option>observations</option></select></label>
+          <label>Rule <select name="rule"><option value="">All rules</option></select></label>
+          <label>Show <select name="show"><option value="discarded">Rejected and removed</option><option value="all">Also fixed and flagged</option></select></label>
+        </form>
+        <div id="entries"></div>
+        <p><button type="button" id="previous">Previous</button> <button type="button" id="next">Next</button> <small id="page" role="status"></small></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="normalization">
+    <h2>2. Normalization</h2>
+    <ul>
+      <li>One date format: <code>YYYY-MM-DD</code>, the calendar date as written.</li>
+      <li>Generic drug names, looked up by RxNorm code.</li>
+      <li>One unit per lab test.</li>
+      <li>Repeated rows and blank values have their own rules, and every record must belong to a known patient.</li>
+    </ul>
+    <details id="rules-box" hidden><summary>Every rule, why it exists and how many rows it affected</summary><div id="rules"></div></details>
+  </section>
+
+  <section id="privacy">
+    <h2>3. Privacy</h2>
+    <table class="wrap">
+      <tr><th>In the files</th><th>In the private dataset</th></tr>
+      <tr><td>Patient, SSN, driver and passport IDs, encounter IDs</td><td>Stable made-up IDs, built with a secret key</td></tr>
+      <tr><td>Names</td><td>One made-up person ID</td></tr>
+      <tr><td>Address, city, county, ZIP, coordinates, birthplace</td><td>One made-up address ID</td></tr>
+      <tr><td>Birth and death dates</td><td>Not kept; each event has the age at that moment</td></tr>
+      <tr><td>Event dates</td><td>All moved by one secret number of days per patient</td></tr>
+      <tr><td>Demographics, event descriptions, text answers</td><td>Left out</td></tr>
+    </table>
+    <p>This is not HIPAA Safe Harbor.</p>
+  </section>
+
+  <section id="query">
+    <h2>4. Query API</h2>
+    <p>Counts patients by diagnosis, lab value or drug. It never shows individual records, has no free SQL and refuses any count under 10.</p>
+  <div id="explorer" hidden>
+    <h3>Count patients</h3>
     <form id="form">
       <label>Query <select name="type">
         <option value="cohort">Cohort</option><option value="diagnosis">By diagnosis</option>
@@ -59,28 +115,20 @@
       <button>Count</button>
     </form>
     <div id="result" role="status"></div>
-  </section>
+    </div>
 
-  <section>
-    <h2>What it does</h2>
+    <h3>Several queries that reveal one person</h3>
+    <p>Two counts can both pass the limit while their difference points to one person. We would handle it in this order (not coded):</p>
     <ol>
-      <li><strong>Loads</strong> patients, conditions, medications and observations. Every row ends as clean, rejected or removed, with the reason, and the totals must match.</li>
-      <li><strong>Normalizes</strong> to one date format, generic drug names and one unit per lab test.</li>
-      <li><strong>Protects</strong> identities before writing the dataset.</li>
-      <li><strong>Answers</strong> counts of patients by diagnosis, lab value or drug.</li>
+      <li>Allow only a fixed list of cut points and ages, far enough apart.</li>
+      <li>Refuse a query whose patients differ by 1 to 9 from a set already answered to that user.</li>
+      <li>Require accounts, keep an audit log and limit queries per user.</li>
+      <li>For open access, add calibrated noise (differential privacy) with a total budget.</li>
     </ol>
-  </section>
-
-  <section>
-    <h2>How privacy works</h2>
-    <ul>
-      <li>Names, addresses and ID numbers become stable made-up IDs, built with a secret key.</li>
-      <li>Birth dates are replaced by the age at each event.</li>
-      <li>All dates of a patient move by the same secret number of days, so their order stays.</li>
-      <li>Text answers are not published.</li>
-      <li>There is no free SQL, and any count under 10 is refused.</li>
-    </ul>
-    <p><strong>Limits.</strong> This is not HIPAA Safe Harbor. Comparing several allowed counts can still single out a small group; the <a href="https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica/blob/main/docs/one-page.md">design notes</a> explain how we would stop it.</p>
+    <div id="groups" hidden>
+      <details><summary>Most common diagnoses</summary><div id="diagnoses"></div></details>
+      <details><summary>Most common drugs</summary><div id="drugs"></div></details>
+    </div>
   </section>
 
   <section>
@@ -191,6 +239,31 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
+let page = 1;
+async function loadEntries() {
+  const query = new URLSearchParams(new FormData($("filters")));
+  query.set("page", page);
+  try {
+    const data = await (await fetch("/api/rejects?" + query)).json();
+    if (data.error) throw new Error(data.error);
+    if (data.rows.length) {
+      table($("entries"), ["File", "Record", "Column", "Rule", "Action"], data.rows.map((e) =>
+        [e.file, e.row_num, e.column_name ?? "whole row", e.rule, e.scope === "value" ? `value ${e.action}` : e.action]));
+    } else {
+      $("entries").replaceChildren(el("p", "No entries match these filters."));
+    }
+    $("page").textContent = `Page ${num(data.page)} of ${num(data.pages)}, ${num(data.total)} entries`;
+    $("previous").disabled = data.page <= 1;
+    $("next").disabled = data.page >= data.pages;
+  } catch (error) {
+    $("entries").replaceChildren(el("p", error.message || "The local server is not responding"));
+  }
+}
+$("filters").addEventListener("change", () => { page = 1; loadEntries(); });
+$("filters").addEventListener("submit", (e) => e.preventDefault());
+$("previous").addEventListener("click", () => { page -= 1; loadEntries(); });
+$("next").addEventListener("click", () => { page += 1; loadEntries(); });
+
 (async () => {
   try {
     const response = await fetch("snapshot.json", { cache: "no-store" });
@@ -203,10 +276,32 @@ form.addEventListener("submit", async (e) => {
     fields();
     table($("files"), ["File", "Read", "Clean", "Rejected", "Removed"],
       data.reconciliation.map((f) => [f.file, num(f.read), num(f.clean), num(f.rejected), num(f.removed)]));
+    const reason = Object.fromEntries(data.rules.map((r) => [r.id, r.what]));
+    const discarded = data.log.filter((l) => l.action === "rejected" || l.action === "removed");
+    if (discarded.length) {
+      table($("discards"), ["File", "Reason", "Action", "Entries"], discarded.map((l) =>
+        [l.file, `${l.rule} ${reason[l.rule]}`, l.scope === "value" ? "value removed" : `row ${l.action}`, num(l.n)]));
+      $("discards").querySelectorAll("td:nth-child(2), td:nth-child(3), th:nth-child(2), th:nth-child(3)").forEach((c) => c.classList.remove("num"));
+    } else {
+      $("discards").replaceChildren(el("p", "Nothing was rejected or removed in this run."));
+    }
+    for (const id of [...new Set(data.log.map((l) => l.rule))].sort()) {
+      const option = el("option", `${id} ${reason[id]}`);
+      option.value = id;
+      $("filters").elements.rule.append(option);
+    }
+    const files = ["patients", "conditions", "medications", "observations"];
+    table($("rules"), ["Rule and reason", "Action", ...files],
+      data.rules.map((r) => [`${r.id} ${r.what}. ${r.why}.`, r.action, ...files.map((f) => num(r.files[f]))]));
     table($("diagnoses"), ["Diagnosis", "Patients"], data.diagnoses.map((g) => [g.label, num(g.count)]));
     table($("drugs"), ["Drug", "Patients"], data.drugs.map((g) => [g.label, num(g.count)]));
-    table($("rules"), ["Rule", "Rows"], data.rules.map((x) => [`${x.id} ${x.what}`, num(x.rows)]));
-    $("numbers").hidden = false;
+    $("ingestion-wait").hidden = true;
+    $("ingestion-data").hidden = $("rules-box").hidden = $("groups").hidden = false;
+    // The entry list needs the local server; a published page has no log.
+    if (data.live) {
+      $("browser").hidden = false;
+      await loadEntries();
+    }
   } catch (error) {
     $("mode").textContent = error.message || "The answer appears here after a run: npm run pipeline, then npm run snapshot.";
   }

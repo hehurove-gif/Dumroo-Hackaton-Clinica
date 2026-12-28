@@ -56,6 +56,9 @@ identities.
     npm run snapshot                  # precomputed counts for publishing
     npx wrangler deploy               # publishes web/public to Cloudflare Workers
 
+The page follows the four stages: ingestion (row totals and everything discarded, with the reason), normalization
+(every rule), privacy and the Query API. The entry-by-entry reject log is shown only by the local dashboard.
+
 Run the pipeline with `--out out` first, or pass `--out <folder>`. The page uses [Simple.css](https://simplecss.org/) (MIT, copied into `web/public`). The published page is static: it has
 no database and no query form. Publishing several counts lets a reader compare them, so the snapshot
 holds only the research question, the largest groups and row totals.

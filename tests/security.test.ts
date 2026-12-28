@@ -28,6 +28,13 @@ afterAll(() => server.close());
 it.each(["/../package.json", "/%2e%2e/vault/key.hex", "/out/clean.duckdb", "/clean.duckdb", "/vault/key.hex", "/reject_log.csv"])(
   "does not serve %s", async (path) => expect((await call(path)).status).toBe(404));
 
+it("lists the log with closed filters only", async () => {
+  expect(JSON.parse((await call("/api/rejects")).body)).toEqual({ total: 0, page: 1, pages: 1, rows: [] });
+  for (const query of ["file=../x", "rule=R1%27", "page=0", "page=abc"]) {
+    expect((await call(`/api/rejects?${query}`)).status).toBe(400);
+  }
+});
+
 it("is read-only", async () => {
   for (const method of ["POST", "PUT", "DELETE"]) expect((await call("/api/query", method)).status).toBe(405);
 });

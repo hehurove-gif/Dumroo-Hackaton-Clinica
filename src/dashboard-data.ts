@@ -6,12 +6,13 @@ import { runQuery, topGroups, type Operator } from "./query.ts";
 
 /** Everything the dashboard shows. The same object is served live and published. */
 export async function dashboardData(outDir: string, live: boolean) {
-  let summary: { reconciliation: unknown[]; rules: unknown[] };
+  let summary: { reconciliation: unknown[]; rules: unknown[]; log?: unknown[] };
   try {
     summary = JSON.parse(readFileSync(join(outDir, "summary.json"), "utf8"));
   } catch {
     throw new PipelineError("summary.json not found; run the pipeline first");
   }
+  if (!summary.log) throw new PipelineError("summary.json is from an older version; run the pipeline again");
   const database = join(outDir, "clean.duckdb");
   return {
     live,

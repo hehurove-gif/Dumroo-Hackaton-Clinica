@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { dashboardData } from "./dashboard-data.ts";
 import { PipelineError } from "./db.ts";
+import { listRejects } from "./rejects.ts";
 import { runQuery, type Operator, type Query } from "./query.ts";
 
 const PAGE = fileURLToPath(new URL("../web/public/index.html", import.meta.url));
@@ -42,6 +43,11 @@ export function createDashboard(outDir: string) {
       if (url.pathname === "/snapshot.json") return json(200, await dashboardData(outDir, true));
       if (url.pathname === "/api/query") {
         return json(200, await runQuery(join(outDir, "clean.duckdb"), toQuery(url.searchParams)));
+      }
+      if (url.pathname === "/api/rejects") {
+        const p = url.searchParams;
+        return json(200, await listRejects(outDir, { file: p.get("file") ?? "", rule: p.get("rule") ?? "",
+          show: p.get("show") ?? "discarded", page: Number(p.get("page") ?? 1) }));
       }
       json(404, { error: "Not found" });
     } catch (error) {

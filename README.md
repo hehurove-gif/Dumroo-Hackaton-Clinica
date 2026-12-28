@@ -7,6 +7,14 @@ Dumroo hackathon. TypeScript (Node) + DuckDB.
 Requires Node 22.12 or newer.
 
     npm install
+
+Copy the four CSV files into the `data` folder (Git ignores its contents), then:
+
+    npm run pipeline -- --data data --out out
+    npm run dashboard
+
+Any other folder works too:
+
     npm run pipeline -- --data <folder> --out <folder> [--vault <folder>]
 
 Replace each `<folder>` with a real path, in quotes if it has spaces. For example, in PowerShell:

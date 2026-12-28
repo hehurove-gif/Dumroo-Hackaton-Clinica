@@ -5,7 +5,9 @@ node_modules/
 !tests/bad_inputs/*.csv
 *.duckdb
 *.duckdb.wal
-data/
+# The data folder exists in a clone, but nothing put in it is committed
+data/*
+!data/.gitkeep
 out/
 output/
 vault/

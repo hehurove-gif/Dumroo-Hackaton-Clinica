@@ -158,16 +158,24 @@
   <section>
     <h2>Run it</h2>
     <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
-    <p><strong>Before you run it:</strong> replace <code>YOUR_CSV_FOLDER</code> with the folder that holds your CSV files.</p>
+    <h3>1. Download and install</h3>
     <div class="code-block">
-      <button type="button" class="copy-button" id="copy-commands" aria-label="Copiar comandos" title="Copiar comandos">
+      <button type="button" class="copy-button" id="copy-commands" data-copy="commands" aria-label="Copiar comandos" title="Copiar comandos">
         <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
       </button>
       <span id="copy-status" class="visually-hidden" role="status" aria-live="polite"></span>
       <pre><code id="commands">git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
 cd Dumroo-Hackaton-Clinica
-npm install
-npm run pipeline -- --data "YOUR_CSV_FOLDER" --out out
+npm install</code></pre>
+    </div>
+    <h3>2. Add the data</h3>
+    <p>Copy <code>patients.csv</code>, <code>conditions.csv</code>, <code>medications.csv</code> and <code>observations.csv</code> into the <code>data</code> folder of the project. Git ignores what you put there.</p>
+    <h3>3. Run it</h3>
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-run" data-copy="run-commands" aria-label="Copiar comandos" title="Copiar comandos">
+        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+      <pre><code id="run-commands">npm run pipeline -- --data data --out out
 npm run dashboard</code></pre>
     </div>
     <p>Then open http://localhost:8787 to run your own counts.</p>
@@ -199,14 +207,16 @@ async function copyText(text) {
   if (!copied) throw new Error("Copy failed");
 }
 
-$("copy-commands").addEventListener("click", async () => {
-  try {
-    await copyText($("commands").textContent);
-    $("copy-status").textContent = "Comandos copiados";
-  } catch {
-    $("copy-status").textContent = "No se pudieron copiar los comandos";
-  }
-});
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    try {
+      await copyText($(button.dataset.copy).textContent);
+      $("copy-status").textContent = "Comandos copiados";
+    } catch {
+      $("copy-status").textContent = "No se pudieron copiar los comandos";
+    }
+  });
+}
 
 function show(target, answer) {
   target.replaceChildren(answer.status === "ok" ? el("p", num(answer.count), "count")

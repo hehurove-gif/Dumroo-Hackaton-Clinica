@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { runPipeline } from "../src/pipeline.ts";
 import { ingredientsFromDescription } from "../src/normalize/drugs.ts";
 import type { Reconciliation } from "../src/report.ts";
@@ -43,7 +43,6 @@ let log: string[];
 const writeData = (dir: string, files: Partial<typeof CSV>) => {
   for (const [name, lines] of Object.entries(files)) writeFileSync(join(dir, `${name}.csv`), lines.join("\n") + "\n");
 };
-const workDirs = () => readdirSync(tmpdir()).filter((d) => d.startsWith("clinical-")).length;
 
 beforeAll(async () => {
   writeData(root, CSV);
@@ -85,10 +84,17 @@ describe("pipeline", () => {
   it("stops with a clear message and leaves no work files when a column is missing", async () => {
     const dir = mkdtempSync(join(root, "bad-"));
     writeData(dir, { ...CSV, medications: ["START,STOP,PATIENT", "2020-01-01,,p1"] });
-    const before = workDirs();
-    await expect(runPipeline({ dataDir: dir, outDir: join(dir, "out"), vaultDir: join(dir, "vault") }))
-      .rejects.toThrow("medications.csv is missing column(s): ENCOUNTER, CODE, DESCRIPTION");
-    expect(workDirs()).toBe(before);
+    // A temporary folder of its own: other test files run at the same time and create work folders too.
+    const temp = mkdtempSync(join(root, "tmp-"));
+    for (const name of ["TMPDIR", "TEMP", "TMP"]) vi.stubEnv(name, temp);
+    try {
+      expect(tmpdir()).toBe(temp);
+      await expect(runPipeline({ dataDir: dir, outDir: join(dir, "out"), vaultDir: join(dir, "vault") }))
+        .rejects.toThrow("medications.csv is missing column(s): ENCOUNTER, CODE, DESCRIPTION");
+      expect(readdirSync(temp)).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

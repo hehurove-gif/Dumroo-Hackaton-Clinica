@@ -4,7 +4,7 @@ Last full run: 2026-12-27, Linux, Node 22.24 and 22.12.
 
 ## How to run
 
-    npm test                  # 67 automated tests, invented data only
+    npm test                  # 70 automated tests, invented data only
     npm run typecheck
     npm run demo:bad-inputs   # the six bad inputs, as a table
 

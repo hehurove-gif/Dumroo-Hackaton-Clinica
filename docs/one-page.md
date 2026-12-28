@@ -22,6 +22,10 @@ Refusing counts under 10 is not enough: HbA1c > 5.7 gives 1,400 patients and > 5
 
 Step 2 fails if users share answers, so it needs steps 1 and 3 too.
 
+## Our own feature: attack demo
+
+`npm run demo:attack` subtracts allowed answers and lists the pairs that isolate 1 to 9 patients. The idea came from our checks: 70 patients with high HbA1c on any date against 66 after metformin isolates 4. It measures the problem; it does not block it.
+
 ## Limits
 
 - Shifted dates are still dates: this is not HIPAA Safe Harbor. Events tied to a known calendar date can narrow an offset.
@@ -31,7 +35,7 @@ Step 2 fails if users share answers, so it needs steps 1 and 3 too.
 
 ## Left out, and why
 
-- Code for combined queries: not required.
+- A defence against combined queries: not required. The attack demo only detects them.
 - Text results and demographics: no query needs them, and they add risk.
 - Date-range truncation: it would change the answer.
 - Accounts and hosted queries: the database stays on the machine.

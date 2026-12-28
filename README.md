@@ -40,6 +40,16 @@ Read-only, no free SQL, counts of distinct patients only. Counts below 10 (zero 
     npm run query -- drug --db out/clean.duckdb --drug metformin
     npm run query -- cohort --db out/clean.duckdb --diagnosis 44054006 --drug metformin --min-age 18 --lab 4548-4 --op gt --value 5.7
 
+## Our own feature: attack demo
+
+    npm run demo:attack -- --out out   # after the pipeline
+
+It asks the Query API many allowed questions (nearby cut points and ages) and lists the pairs whose counts differ
+by 1 to 9 patients. The idea came from our own checks: "high HbA1c on any date" gave 70 patients and "after
+metformin" gave 66, so subtracting them isolates 4, although both counts pass the threshold. It is an internal
+check for whoever holds the data. It prints small differences, so do not publish its output. It never prints
+identities.
+
 ## Dashboard
 
     npm run dashboard                 # live queries, http://localhost:8787

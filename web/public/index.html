@@ -27,6 +27,9 @@
   .copy-icon { width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; }
   .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   .code-block pre { padding-right:3.5rem; }
+  /* Red: left out of the dataset. Green: accepted. The words say it too, not only the color. */
+  .no { color:#b3261e; font-weight:700; } .ok { color:#1b7a34; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .no { color:#ff8a80; } .ok { color:#6fdc8c; } }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -133,7 +136,7 @@
 
   <section>
     <h2>Bad inputs it handles</h2>
-    <table>
+    <table id="bad">
       <tr><th>Input</th><th>What happens</th></tr>
       <tr><td>HbA1c in mmol/mol</td><td>Converted to % and logged</td></tr>
       <tr><td>HbA1c in mg/dL</td><td>Rejected</td></tr>
@@ -220,6 +223,18 @@ function table(target, head, rows) {
   target.replaceChildren(t);
 }
 
+// Colors the cells of some columns, counted from 1.
+function paint(target, columns, pick) {
+  for (const n of columns) {
+    for (const cell of target.querySelectorAll(`tr > :nth-child(${n})`)) {
+      const cls = pick(cell.textContent);
+      if (cls) cell.classList.add(cls);
+    }
+  }
+}
+const byAction = (text) => /reject|remove|refuse/i.test(text) ? "no" : "ok";
+const onlyCells = (text) => text === "Action" || text === "What happens" ? "" : byAction(text);
+
 const form = $("form");
 function fields() {
   for (const label of form.querySelectorAll("[data-for]")) {
@@ -249,6 +264,7 @@ async function loadEntries() {
     if (data.rows.length) {
       table($("entries"), ["File", "Record", "Column", "Rule", "Action"], data.rows.map((e) =>
         [e.file, e.row_num, e.column_name ?? "whole row", e.rule, e.scope === "value" ? `value ${e.action}` : e.action]));
+      paint($("entries"), [5], onlyCells);
     } else {
       $("entries").replaceChildren(el("p", "No entries match these filters."));
     }
@@ -264,6 +280,8 @@ $("filters").addEventListener("submit", (e) => e.preventDefault());
 $("previous").addEventListener("click", () => { page -= 1; loadEntries(); });
 $("next").addEventListener("click", () => { page += 1; loadEntries(); });
 
+paint($("bad"), [2], onlyCells);
+
 (async () => {
   try {
     const response = await fetch("snapshot.json", { cache: "no-store" });
@@ -276,12 +294,15 @@ $("next").addEventListener("click", () => { page += 1; loadEntries(); });
     fields();
     table($("files"), ["File", "Read", "Clean", "Rejected", "Removed"],
       data.reconciliation.map((f) => [f.file, num(f.read), num(f.clean), num(f.rejected), num(f.removed)]));
+    paint($("files"), [3], () => "ok");
+    paint($("files"), [4, 5], () => "no");
     const reason = Object.fromEntries(data.rules.map((r) => [r.id, r.what]));
     const discarded = data.log.filter((l) => l.action === "rejected" || l.action === "removed");
     if (discarded.length) {
       table($("discards"), ["File", "Reason", "Action", "Entries"], discarded.map((l) =>
         [l.file, `${l.rule} ${reason[l.rule]}`, l.scope === "value" ? "value removed" : `row ${l.action}`, num(l.n)]));
       $("discards").querySelectorAll("td:nth-child(2), td:nth-child(3), th:nth-child(2), th:nth-child(3)").forEach((c) => c.classList.remove("num"));
+      paint($("discards"), [3], onlyCells);
     } else {
       $("discards").replaceChildren(el("p", "Nothing was rejected or removed in this run."));
     }
@@ -293,6 +314,7 @@ $("next").addEventListener("click", () => { page += 1; loadEntries(); });
     const files = ["patients", "conditions", "medications", "observations"];
     table($("rules"), ["Rule and reason", "Action", ...files],
       data.rules.map((r) => [`${r.id} ${r.what}. ${r.why}.`, r.action, ...files.map((f) => num(r.files[f]))]));
+    paint($("rules"), [2], onlyCells);
     table($("diagnoses"), ["Diagnosis", "Patients"], data.diagnoses.map((g) => [g.label, num(g.count)]));
     table($("drugs"), ["Drug", "Patients"], data.drugs.map((g) => [g.label, num(g.count)]));
     $("ingestion-wait").hidden = true;

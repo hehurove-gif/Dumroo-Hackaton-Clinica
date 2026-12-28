@@ -13,20 +13,37 @@
   @media (prefers-color-scheme: dark) { :root { --accent:#4cc2b0; --accent-hover:#6fd3c3; } }
   nav a { display:inline-block; }
   .count { font-size:3.5rem; font-weight:700; color:var(--accent); line-height:1.1; margin:0; }
-  th.num, td.num { text-align:right; white-space:nowrap; }
-  th { text-align:left; }
-  th.num { text-align:right; }
-  #diagnoses td:first-child, #discards td:nth-child(2), #rules td:first-child, #privacy td { overflow-wrap:anywhere; }
-  table.wrap td, table.wrap th { text-align:left; white-space:normal; vertical-align:top; }
+  /* Tables: full width, left-aligned text, numbers aligned on the right. */
+  table { display:table; width:100%; }
+  th, td { text-align:left; vertical-align:top; white-space:normal; }
+  th.num, td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #diagnoses td:first-child, #discards td:nth-child(2), #privacy td { overflow-wrap:anywhere; }
   /* Wide tables scroll inside their box on phones. */
   #files, #discards, #entries, #diagnoses, #drugs, #rules { overflow-x:auto; }
+  #rules th, #rules td, #discards th, #discards td, #entries th, #entries td { font-size:0.85rem; }
+  #rules th, #rules td { padding:4px 5px; }
+  #rules th { font-size:0.7rem; }
+  #rules td:first-child { min-width:11rem; }
+  #rules td[data-zero] { opacity:0.4; }
   @media (max-width:480px) { th, td { padding:4px 6px; font-size:0.85rem; } }
-  @media (max-width:480px) { #files th, #files td { padding:3px; font-size:0.68rem; } }
+  @media (max-width:480px) { #files th, #files td { padding:3px; font-size:0.72rem; } }
+  /* Phones: long tables become one card per row, each value with its column name. */
+  @media (max-width:600px) {
+    #rules table, #rules tbody, #rules tr, #rules td, #discards table, #discards tbody, #discards tr, #discards td,
+    #entries table, #entries tbody, #entries tr, #entries td { display:block; width:auto; }
+    #rules tr:first-child, #discards tr:first-child, #entries tr:first-child { display:none; }
+    #rules tr, #discards tr, #entries tr { border:1px solid var(--border); border-radius:5px; margin-bottom:0.75rem; }
+    #rules td, #discards td, #entries td { border:0; text-align:left; min-width:0; }
+    #rules td::before, #discards td::before, #entries td::before { content:attr(data-label) ": "; font-weight:700; color:var(--text); }
+    #rules td:first-child::before { content:none; }
+    #rules td[data-zero] { display:none; }
+  }
   .code-block { position:relative; }
   .copy-button { position:absolute; top:0.65rem; right:0.65rem; display:grid; place-items:center; width:2.5rem; height:2.5rem; padding:0; margin:0; }
   .copy-icon { width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; }
   .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   .code-block pre { padding-right:3.5rem; }
+  .copy-button.copied { background:#1b7a34; border-color:#1b7a34; color:#fff; }
   /* Red: left out of the dataset. Green: accepted. The words say it too, not only the color. */
   .no { color:#b3261e; font-weight:700; } .ok { color:#1b7a34; font-weight:700; }
   @media (prefers-color-scheme: dark) { .no { color:#ff8a80; } .ok { color:#6fdc8c; } }
@@ -98,8 +115,10 @@
   <section id="query">
     <h2>4. Query API</h2>
     <p>Counts patients by diagnosis, lab value or drug. It never shows individual records, has no free SQL and refuses any count under 10.</p>
+  <p id="offline" hidden>Live counting works only on your own computer: see <a href="#run">Run it</a>.</p>
   <div id="explorer" hidden>
     <h3>Count patients</h3>
+    <p><small>The fields start with the research question. Change any of them and press Count.</small></p>
     <form id="form">
       <label>Query <select name="type">
         <option value="cohort">Cohort</option><option value="diagnosis">By diagnosis</option>
@@ -147,23 +166,15 @@
     </table>
   </section>
 
-  <section id="numbers" hidden>
-    <h2>Last run</h2>
-    <div id="files"></div>
-    <details><summary>Most common diagnoses</summary><div id="diagnoses"></div></details>
-    <details><summary>Most common drugs</summary><div id="drugs"></div></details>
-    <details><summary>Data quality rules applied to events</summary><div id="rules"></div></details>
-  </section>
-
-  <section>
+  <section id="run">
     <h2>Run it</h2>
     <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
     <h3>1. Download and install</h3>
     <div class="code-block">
-      <button type="button" class="copy-button" id="copy-commands" data-copy="commands" aria-label="Copiar comandos" title="Copiar comandos">
+      <button type="button" class="copy-button" id="copy-commands" data-copy="commands" aria-label="Copy commands" title="Copy commands">
         <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
       </button>
-      <span id="copy-status" class="visually-hidden" role="status" aria-live="polite"></span>
+      
       <pre><code id="commands">git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
 cd Dumroo-Hackaton-Clinica
 npm install</code></pre>
@@ -172,12 +183,13 @@ npm install</code></pre>
     <p>Copy <code>patients.csv</code>, <code>conditions.csv</code>, <code>medications.csv</code> and <code>observations.csv</code> into the <code>data</code> folder of the project. Git ignores what you put there.</p>
     <h3>3. Run it</h3>
     <div class="code-block">
-      <button type="button" class="copy-button" id="copy-run" data-copy="run-commands" aria-label="Copiar comandos" title="Copiar comandos">
+      <button type="button" class="copy-button" id="copy-run" data-copy="run-commands" aria-label="Copy commands" title="Copy commands">
         <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
       </button>
       <pre><code id="run-commands">npm run pipeline -- --data data --out out
 npm run dashboard</code></pre>
     </div>
+    <p><small id="copy-status" role="status"></small></p>
     <p>Then open http://localhost:8787 to run your own counts.</p>
   </section>
 </main>
@@ -211,9 +223,11 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   button.addEventListener("click", async () => {
     try {
       await copyText($(button.dataset.copy).textContent);
-      $("copy-status").textContent = "Comandos copiados";
+      $("copy-status").textContent = "Commands copied";
+      button.classList.add("copied");
+      setTimeout(() => button.classList.remove("copied"), 1500);
     } catch {
-      $("copy-status").textContent = "No se pudieron copiar los comandos";
+      $("copy-status").textContent = "Could not copy the commands";
     }
   });
 }
@@ -222,11 +236,17 @@ function show(target, answer) {
   target.replaceChildren(answer.status === "ok" ? el("p", num(answer.count), "count")
     : el("p", answer.error ?? "Refused: fewer than 10 patients"));
 }
-// The first column is text; the rest are numbers.
+// Columns that hold only numbers are aligned right; data-label names each value on phones.
 function table(target, head, rows) {
+  const numeric = head.map((_, i) => rows.every((r) => /^[\d,]+$/.test(String(r[i]))));
   const t = el("table"), tr = (cells, tag) => {
     const r = el("tr");
-    r.append(...cells.map((c, i) => el(tag, String(c), i ? "num" : "")));
+    r.append(...cells.map((c, i) => {
+      const cell = el(tag, String(c), numeric[i] ? "num" : "");
+      cell.dataset.label = head[i];
+      if (c === "0") cell.dataset.zero = "";
+      return cell;
+    }));
     return r;
   };
   t.append(tr(head, "th"), ...rows.map((r) => tr(r, "td")));
@@ -301,6 +321,7 @@ paint($("bad"), [2], onlyCells);
     show($("answer"), data.research.answer);
     $("mode").textContent = data.live ? "Counted now from the local database." : "Precomputed from the challenge data.";
     $("explorer").hidden = !data.live;
+    $("offline").hidden = data.live;
     fields();
     table($("files"), ["File", "Read", "Clean", "Rejected", "Removed"],
       data.reconciliation.map((f) => [f.file, num(f.read), num(f.clean), num(f.rejected), num(f.removed)]));
@@ -311,7 +332,6 @@ paint($("bad"), [2], onlyCells);
     if (discarded.length) {
       table($("discards"), ["File", "Reason", "Action", "Entries"], discarded.map((l) =>
         [l.file, `${l.rule} ${reason[l.rule]}`, l.scope === "value" ? "value removed" : `row ${l.action}`, num(l.n)]));
-      $("discards").querySelectorAll("td:nth-child(2), td:nth-child(3), th:nth-child(2), th:nth-child(3)").forEach((c) => c.classList.remove("num"));
       paint($("discards"), [3], onlyCells);
     } else {
       $("discards").replaceChildren(el("p", "Nothing was rejected or removed in this run."));

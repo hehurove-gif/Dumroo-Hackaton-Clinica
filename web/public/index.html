@@ -88,12 +88,34 @@ npm run dashboard</code></pre>
       </button>
       <pre><code id="demo-command">npm run demo -- --data data</code></pre>
     </div>
+    <p>Count by lab result and by drug. Run step 3 first:</p>
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-count-commands" data-copy="count-commands" aria-label="Copy commands" title="Copy commands">
+        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+      <pre><code id="count-commands">npm run query -- lab --db out/clean.duckdb --code 4548-4 --op gt --value 5.7
+npm run query -- drug --db out/clean.duckdb --drug metformin</code></pre>
+    </div>
     <p>A count under 10, zero included, is refused. Run step 3 first:</p>
     <div class="code-block">
       <button type="button" class="copy-button" id="copy-refused-command" data-copy="refused-command" aria-label="Copy command" title="Copy command">
         <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
       </button>
       <pre><code id="refused-command">npm run query -- diagnosis --db out/clean.duckdb --code 1</code></pre>
+    </div>
+    <p>Only the six bad inputs, with invented data:</p>
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-bad-command" data-copy="bad-command" aria-label="Copy command" title="Copy command">
+        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+      <pre><code id="bad-command">npm run demo:bad-inputs</code></pre>
+    </div>
+    <p>The automated tests, also with invented data:</p>
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-test-command" data-copy="test-command" aria-label="Copy command" title="Copy command">
+        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+      <pre><code id="test-command">npm test</code></pre>
     </div>
     <p>Our own feature, pairs of answers that together isolate a few patients:</p>
     <div class="code-block">

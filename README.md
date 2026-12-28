@@ -46,6 +46,7 @@ Read-only, no free SQL, counts of distinct patients only. Counts below 10 (zero 
     npm run query -- diagnosis --db out/clean.duckdb --code 44054006
     npm run query -- lab --db out/clean.duckdb --code 4548-4 --op gt --value 5.7
     npm run query -- drug --db out/clean.duckdb --drug metformin
+    npm run query -- diagnosis --db out/clean.duckdb --code 1    # under 10 patients: refused
     npm run query -- cohort --db out/clean.duckdb --diagnosis 44054006 --drug metformin --min-age 18 --lab 4548-4 --op gt --value 5.7
 
 ## Our own feature: attack demo

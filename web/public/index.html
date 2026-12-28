@@ -168,6 +168,11 @@ npm run dashboard</code></pre>
   <div id="explorer" hidden>
     <h3>Count patients</h3>
     <p><small>The fields start with the research question. Change any of them and press Count.</small></p>
+    <p id="examples">Try another search:
+      <button type="button" data-code="59621000">Hypertension</button>
+      <button type="button" data-code="15777000">Prediabetes</button>
+      <button type="button" data-code="">Back to metformin question</button>
+    </p>
     <form id="form">
       <label>Query <select name="type">
         <option value="cohort">Cohort</option><option value="diagnosis">By diagnosis</option>
@@ -305,6 +310,19 @@ form.addEventListener("submit", async (e) => {
     show($("result"), { error: "The local server is not responding" });
   }
 });
+
+// Example searches: fill the form and count. An empty code restores the research question.
+for (const button of $("examples").querySelectorAll("button")) {
+  button.addEventListener("click", () => {
+    form.reset();
+    if (button.dataset.code) {
+      form.querySelector("[name=type]").value = "diagnosis";
+      form.querySelector('[data-for="diagnosis"] input').value = button.dataset.code;
+    }
+    fields();
+    form.requestSubmit();
+  });
+}
 
 let page = 1;
 async function loadEntries() {

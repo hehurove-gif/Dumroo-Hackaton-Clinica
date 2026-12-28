@@ -54,9 +54,36 @@
 <header>
   <h1>Mini Clinical Data Platform</h1>
   <p>It turns four files of patient records into one private dataset that researchers query by counting patients, without seeing individual records.</p>
-  <nav><a href="#ingestion">Ingestion</a> <a href="#normalization">Normalization</a> <a href="#privacy">Privacy</a> <a href="#query">Query API</a></nav>
+  <nav><a href="#run">Instructions</a> <a href="#ingestion">Ingestion</a> <a href="#normalization">Normalization</a> <a href="#privacy">Privacy</a> <a href="#query">Query API</a></nav>
 </header>
 <main>
+  <section id="run">
+    <h2>Instructions</h2>
+    <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
+    <h3>1. Download and install</h3>
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-commands" data-copy="commands" aria-label="Copy commands" title="Copy commands">
+        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+      
+      <pre><code id="commands">git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
+cd Dumroo-Hackaton-Clinica
+npm install</code></pre>
+    </div>
+    <h3>2. Add the data</h3>
+    <p>Copy <code>patients.csv</code>, <code>conditions.csv</code>, <code>medications.csv</code> and <code>observations.csv</code> into the <code>data</code> folder of the project. Git ignores what you put there.</p>
+    <h3>3. Run it</h3>
+    <div class="code-block">
+      <button type="button" class="copy-button" id="copy-run" data-copy="run-commands" aria-label="Copy commands" title="Copy commands">
+        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+      <pre><code id="run-commands">npm run pipeline -- --data data --out out
+npm run dashboard</code></pre>
+    </div>
+    <p><small id="copy-status" role="status"></small></p>
+    <p>Then open http://localhost:8787 to run your own counts.</p>
+  </section>
+
   <section>
     <h2>The research question</h2>
     <p>How many patients aged 18 or over when they started metformin, with type 2 diabetes, had at least one HbA1c above 5.7% after their first metformin date?</p>
@@ -115,7 +142,7 @@
   <section id="query">
     <h2>4. Query API</h2>
     <p>Counts patients by diagnosis, lab value or drug. It never shows individual records, has no free SQL and refuses any count under 10.</p>
-  <p id="offline" hidden>Live counting works only on your own computer: see <a href="#run">Run it</a>.</p>
+  <p id="offline" hidden>Live counting works only on your own computer: see <a href="#run">Instructions</a>.</p>
   <div id="explorer" hidden>
     <h3>Count patients</h3>
     <p><small>The fields start with the research question. Change any of them and press Count.</small></p>
@@ -164,33 +191,6 @@
       <tr><td>Query that isolates one patient</td><td>Refused</td></tr>
       <tr><td>Drug stop date before its start</td><td>Stop date cleared and flagged</td></tr>
     </table>
-  </section>
-
-  <section id="run">
-    <h2>Run it</h2>
-    <p>Requires Node 22.12 or newer and the four CSV files. The data stays on your machine.</p>
-    <h3>1. Download and install</h3>
-    <div class="code-block">
-      <button type="button" class="copy-button" id="copy-commands" data-copy="commands" aria-label="Copy commands" title="Copy commands">
-        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-      </button>
-      
-      <pre><code id="commands">git clone https://github.com/hehurove-gif/Dumroo-Hackaton-Clinica.git
-cd Dumroo-Hackaton-Clinica
-npm install</code></pre>
-    </div>
-    <h3>2. Add the data</h3>
-    <p>Copy <code>patients.csv</code>, <code>conditions.csv</code>, <code>medications.csv</code> and <code>observations.csv</code> into the <code>data</code> folder of the project. Git ignores what you put there.</p>
-    <h3>3. Run it</h3>
-    <div class="code-block">
-      <button type="button" class="copy-button" id="copy-run" data-copy="run-commands" aria-label="Copy commands" title="Copy commands">
-        <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-      </button>
-      <pre><code id="run-commands">npm run pipeline -- --data data --out out
-npm run dashboard</code></pre>
-    </div>
-    <p><small id="copy-status" role="status"></small></p>
-    <p>Then open http://localhost:8787 to run your own counts.</p>
   </section>
 </main>
 <footer>
